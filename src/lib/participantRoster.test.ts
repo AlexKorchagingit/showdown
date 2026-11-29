@@ -89,6 +89,17 @@ describe('rebaseParticipantRoster', () => {
     });
   });
 
+  it('keeps a boss flag when the roster is saved over the live list', () => {
+    const previous = [player('a', { arrived: true, isBoss: false })];
+    const next = [player('a', { arrived: true, isBoss: true })];
+    const baseline = [player('a', { arrived: true, isBoss: false, comment: 'касса' })];
+    const rebased = rebaseParticipantRoster(tournamentId, previous, next, baseline);
+    expect(rebased.find((row) => row.id === 'a')).toMatchObject({
+      isBoss: true,
+      comment: 'касса',
+    });
+  });
+
   it('matches bound seats by user id even when client ids differ in shape', () => {
     expect(
       rosterSeatKey({ id: `${tournamentId}:u1`, userId: 'u1' }, tournamentId),

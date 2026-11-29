@@ -60,6 +60,8 @@ import { isTeamBattleEvent, teamPrizeAtPlace } from '../../lib/teamBattle';
 import { timerStageFor, timerStageTransform } from '../../lib/timerStage';
 import { visibleHand } from '../../lib/pokerCards';
 import { HandOfDayCards, HandOfDayPicker } from '../../components/HandOfDay';
+import { PlayerAvatar } from '../../components/PlayerAvatar';
+import { bossPlayers, isBossEvent } from '../../lib/bossFormat';
 import { useLocalTournamentTimer } from '../../hooks/useLocalTournamentTimer';
 
 const SETTINGS_ROUTE = '/admin/blinds/settings';
@@ -758,12 +760,44 @@ export function AdminBlindsTimer() {
                 </div>
               ) : null}
             </section>
-            {hand ? (
-              <section className="w-full self-end rounded-2xl border border-white/[0.05] bg-white/[0.03] px-3 pb-2 pt-3 text-center backdrop-blur-sm">
-                <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
-                  Рука дня
-                </p>
-                <HandOfDayCards cards={hand} cardWidth={88} />
+            {hand || (tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0) ? (
+              <section className="w-full self-end rounded-2xl border border-white/[0.05] bg-white/[0.03] px-3 pb-3 pt-3 text-center backdrop-blur-sm space-y-3">
+                {tournament && isBossEvent(tournament) ? (
+                  (() => {
+                    const bosses = bossPlayers(tournament.participants);
+                    if (bosses.length === 0) return null;
+                    return (
+                      <div>
+                        <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-[#f87171]">
+                          BOSS
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+                          {bosses.map((player) => (
+                            <div key={player.id} className="flex flex-col items-center gap-1 min-w-[72px]">
+                              <div
+                                className="rounded-full p-[2px]"
+                                style={{ outline: '2px solid #ef4444', outlineOffset: '1px' }}
+                              >
+                                <PlayerAvatar playerId={player.id} nickname={player.nickname} size="md" />
+                              </div>
+                              <p className="max-w-[88px] truncate text-sm font-700 text-white">
+                                {player.nickname}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : null}
+                {hand ? (
+                  <div>
+                    <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
+                      Рука дня
+                    </p>
+                    <HandOfDayCards cards={hand} cardWidth={88} />
+                  </div>
+                ) : null}
               </section>
             ) : null}
           </div>

@@ -13,6 +13,8 @@ describe('event format', () => {
     expect(eventFormatOf({ title: 'FREEROLL' })).toBe('freeroll');
     expect(eventFormatOf({ title: 'CHILL OUT', isBounty: true })).toBe('knockout');
     expect(eventFormatOf({ title: 'BOUNTY HUNTER' })).toBe('knockout');
+    expect(eventFormatOf({ title: 'BOSS NIGHT' })).toBe('boss');
+    expect(eventFormatOf({ title: 'BOSS BOUNTY' })).toBe('knockout');
     expect(eventFormatOf({ title: 'DEEPSTACK' })).toBe('regular');
   });
 });

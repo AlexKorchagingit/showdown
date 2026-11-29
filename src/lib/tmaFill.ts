@@ -73,6 +73,7 @@ export function lobbyArrivedRowStyle(opts: {
   idx: number;
   arrived: boolean;
   pairingThis: boolean;
+  isBoss?: boolean;
 }): CSSProperties {
   return tmaPaint(
     opts.pairingThis ? TMA_FILL.pairingRow : opts.arrived ? TMA_FILL.arrivedRow : TMA_FILL.card,
@@ -82,6 +83,8 @@ export function lobbyArrivedRowStyle(opts: {
         opts.arrived && !opts.pairingThis
           ? `4px solid ${TMA_FILL.arrivedBar}`
           : '4px solid transparent',
+      outline: opts.isBoss ? '2px solid #ef4444' : undefined,
+      outlineOffset: opts.isBoss ? '-2px' : undefined,
     },
   );
 }

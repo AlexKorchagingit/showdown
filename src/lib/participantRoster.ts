@@ -92,6 +92,9 @@ export function rebaseParticipantRoster(
     if ((edited.stackBoost === true) !== (prior.stackBoost === true)) {
       row = { ...row, stackBoost: edited.stackBoost === true };
     }
+    if ((edited.isBoss === true) !== (prior.isBoss === true)) {
+      row = { ...row, isBoss: edited.isBoss === true };
+    }
     if ((edited.userId ?? '') !== (prior.userId ?? '')) {
       row = { ...row, userId: edited.userId, id: edited.id };
     } else if (edited.id !== prior.id) {

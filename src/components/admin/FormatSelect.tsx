@@ -12,7 +12,7 @@ export function FormatSelect({ value, onChange, disabled = false }: Props) {
       <p className="mb-2 text-[11px] font-700 uppercase tracking-[0.16em]" style={{ color: '#A39B98' }}>
         Формат
       </p>
-      <div className="grid grid-cols-4 gap-1 rounded-xl p-1" style={{ background: '#1E1612' }}>
+      <div className="grid grid-cols-3 gap-1 rounded-xl p-1" style={{ background: '#1E1612' }}>
         {EVENT_FORMATS.map((format) => {
           const active = value === format;
           return (

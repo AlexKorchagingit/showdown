@@ -75,6 +75,7 @@ export type ParticipantRow = {
   arrived?: boolean;
   team_partner_id?: string | null;
   stack_boost?: boolean | null;
+  is_boss?: boolean | null;
   squad_no?: number | null;
   squad_points?: number | null;
   roster_revision?: number | null;
@@ -310,9 +311,14 @@ export function tournamentFromRow(row: TournamentRow, participants: Participant[
     levelDuration: asString(row.level_duration),
     isClosed: asBoolean(row.is_closed),
     isBounty: asBoolean(row.is_bounty) || undefined,
-    eventFormat: row.event_format === 'regular' || row.event_format === 'knockout' || row.event_format === 'freeroll' || row.event_format === 'team'
-      ? row.event_format
-      : undefined,
+    eventFormat:
+      row.event_format === 'regular' ||
+      row.event_format === 'knockout' ||
+      row.event_format === 'freeroll' ||
+      row.event_format === 'team' ||
+      row.event_format === 'boss'
+        ? row.event_format
+        : undefined,
     hidden: asBoolean(row.hidden) || undefined,
     resultsEntered: asBoolean(row.results_entered) || undefined,
     rubiesDistributed: asBoolean(row.rubies_distributed) || undefined,
@@ -377,6 +383,7 @@ export function participantToRow(
     arrived: participant.arrived === true,
     team_partner_id: participant.teamPartnerId?.trim() || null,
     stack_boost: participant.stackBoost === true,
+    is_boss: participant.isBoss === true,
   };
 }
 
@@ -404,6 +411,7 @@ export function participantFromRow(row: ParticipantRow): Participant {
     arrived: row.arrived === true,
     teamPartnerId: row.team_partner_id?.trim() || undefined,
     stackBoost: row.stack_boost === true || undefined,
+    isBoss: row.is_boss === true || undefined,
     squadNo: squadNumberFromRow(row.squad_no),
     squadPoints: squadPointsFromRow(row.squad_points),
     rosterRevision: typeof row.roster_revision === 'number' ? row.roster_revision : undefined,
@@ -422,6 +430,7 @@ export function resetCopiedParticipant(player: Participant): Participant {
     equippedAvatar: player.equippedAvatar,
     arrived: false,
     stackBoost: false,
+    isBoss: false,
   };
 }
 

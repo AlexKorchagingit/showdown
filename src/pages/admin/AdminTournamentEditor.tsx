@@ -16,6 +16,13 @@ import { FeatureListEditor } from '../../components/admin/FeatureListEditor';
 import { StackFeatureFields } from '../../components/admin/StackFeatureFields';
 import { FormatSelect } from '../../components/admin/FormatSelect';
 import { eventFormatOf, isFreerollEvent } from '../../lib/eventFormat';
+import {
+  assignRandomBosses,
+  bossPlayers,
+  bossQuota,
+  clearBossFlag,
+  isBossEvent,
+} from '../../lib/bossFormat';
 import { loneArrivalCharge } from '../../lib/arrivalCharge';
 import { BlindStructurePicker } from '../../components/admin/BlindStructurePicker';
 import { PlayerAvatar } from '../../components/PlayerAvatar';
@@ -194,6 +201,7 @@ function ParticipantsEditor({
   clubUsers,
   tournamentId,
   teamBattle,
+  bossEvent,
   pairingEnabled,
   pairingPlayerId,
   addOpen,
@@ -208,6 +216,8 @@ function ParticipantsEditor({
   onRemove,
   onDistributeTeams,
   distributeNote,
+  onAssignBosses,
+  onClearBoss,
   onStartPairing,
   onPickPartner,
   onClearPartner,
@@ -217,6 +227,7 @@ function ParticipantsEditor({
   clubUsers: MappedUser[];
   tournamentId: string;
   teamBattle: boolean;
+  bossEvent: boolean;
   pairingEnabled: boolean;
   pairingPlayerId: string | null;
   addOpen: boolean;
@@ -231,6 +242,8 @@ function ParticipantsEditor({
   onRemove: (id: string) => void;
   onDistributeTeams: () => void;
   distributeNote: string | null;
+  onAssignBosses: () => void;
+  onClearBoss: (id: string) => void;
   onStartPairing: (id: string) => void;
   onPickPartner: (playerId: string, partnerId: string) => void;
   onClearPartner: (playerId: string) => void;
@@ -267,6 +280,9 @@ function ParticipantsEditor({
   const partnerChoices = arrivedOthers.filter(
     (player) => !findTeamPartner(participants, player, tournamentId),
   );
+  const bosses = bossPlayers(participants);
+  const arrivedCount = participants.filter(isArrivedPlayer).length;
+  const neededBosses = bossQuota(arrivedCount);
 
   return (
     <div className="rounded-2xl overflow-hidden" style={CARD_STYLE}>
@@ -282,6 +298,23 @@ function ParticipantsEditor({
           onPickUser={onPickUser}
           onAddGuestNick={linkingNickname ? undefined : onAddGuestNick}
         />
+        {bossEvent ? (
+          <button
+            type="button"
+            onClick={onAssignBosses}
+            className="w-full rounded-xl px-3 py-2.5 text-[12px] font-800 active:scale-[0.98]"
+            style={{
+              background: 'rgba(239,68,68,0.14)',
+              border: '1px solid rgba(239,68,68,0.45)',
+              color: '#fecaca',
+            }}
+          >
+            Определить BOSS-ов
+            <span className="ml-2 font-600 opacity-80">
+              ({bosses.length}/{neededBosses}, 1 на 9 пришедших)
+            </span>
+          </button>
+        ) : null}
         {teamBattle && pairingEnabled ? (
           <button
             type="button"
@@ -324,6 +357,50 @@ function ParticipantsEditor({
         </div>
       ) : null}
 
+      {bossEvent && bosses.length > 0 ? (
+        <div className="px-3 pb-3 space-y-2">
+          <p className="px-2 text-[10px] font-700 uppercase tracking-[0.15em]" style={{ color: '#f87171' }}>
+            BOSS ({bosses.length})
+          </p>
+          {bosses.map((p) => {
+            const uid = sanitizeParticipantUserId(p.userId ?? p.id);
+            const email = ((uid && emailById.get(uid)) || '').trim();
+            return (
+              <div
+                key={`boss-${p.id}`}
+                className="tma-opaque flex items-center gap-2 pl-2.5 pr-1.5 py-2.5 overflow-hidden rounded-xl"
+                style={lobbyArrivedRowStyle({
+                  idx: 0,
+                  arrived: isArrivedPlayer(p),
+                  pairingThis: false,
+                  isBoss: true,
+                })}
+              >
+                <PlayerAvatar playerId={p.id} nickname={p.nickname} size="sm" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13px] font-700 truncate text-white">{p.nickname}</p>
+                  {email ? (
+                    <p className="text-[11px] text-white/70 truncate">{email}</p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onClearBoss(p.id)}
+                  aria-label={`Убрать ${p.nickname} из BOSS`}
+                  className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center"
+                  style={{
+                    background: 'rgba(239,68,68,0.14)',
+                    border: '1px solid rgba(239,68,68,0.4)',
+                  }}
+                >
+                  <X size={14} strokeWidth={2.4} style={{ color: '#f87171' }} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+
       {displayRows.length === 0 ? (
         <p className="px-5 py-4 text-[13px] font-500" style={{ color: '#6B6360' }}>
           Участники не добавлены
@@ -352,7 +429,12 @@ function ParticipantsEditor({
               ) : null}
               <div
                 className="tma-opaque flex items-center gap-2 pl-2.5 pr-1.5 py-2.5 overflow-hidden"
-                style={lobbyArrivedRowStyle({ idx, arrived, pairingThis })}
+                style={lobbyArrivedRowStyle({
+                  idx,
+                  arrived,
+                  pairingThis,
+                  isBoss: bossEvent && p.isBoss === true,
+                })}
               >
                 <FlatHit
                   onClick={() => onToggleArrived(p.id)}
@@ -749,6 +831,20 @@ function Editor({ tournament }: { tournament: Tournament }) {
     });
   };
 
+  const assignBosses = () => {
+    const arrived = tournament.participants.filter(isArrivedPlayer).length;
+    const quota = bossQuota(arrived);
+    if (quota <= 0) {
+      window.alert('Нужно минимум 9 пришедших игроков, чтобы выбрать BOSS-а');
+      return;
+    }
+    void patch({ participants: assignRandomBosses(tournament.participants) });
+  };
+
+  const removeBoss = (id: string) => {
+    void patch({ participants: clearBossFlag(tournament.participants, id) });
+  };
+
   const removeParticipant = (id: string) => {
     const player = tournament.participants.find((p) => p.id === id);
     if (!player) return;
@@ -1047,6 +1143,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
             clubUsers={clubUsers}
             tournamentId={tournament.id}
             teamBattle={teamBattle}
+            bossEvent={isBossEvent(tournament)}
             pairingEnabled={!isFinished}
             pairingPlayerId={pairingPlayerId}
             addOpen={addOpen}
@@ -1070,6 +1167,8 @@ function Editor({ tournament }: { tournament: Tournament }) {
             onRemove={removeParticipant}
             onDistributeTeams={distributeTeams}
             distributeNote={distributeNote}
+            onAssignBosses={assignBosses}
+            onClearBoss={removeBoss}
             onStartPairing={(id) => setPairingPlayerId((current) => (current === id ? null : id))}
             onPickPartner={pickPartner}
             onClearPartner={clearPartner}

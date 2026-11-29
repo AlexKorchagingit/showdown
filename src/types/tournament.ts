@@ -29,6 +29,8 @@ export interface Participant {
    * Chips stay in the average even after the player busts.
    */
   stackBoost?: boolean;
+  /** Boss format: randomly marked seat (about one per nine arrivals). */
+  isBoss?: boolean;
   /**
    * Team 1–6 on the one-off FREEROLL TEAM BATTLE of 13 Oct 2026.
    * Other tournaments leave this empty.
@@ -122,8 +124,8 @@ export interface Tournament {
   isClosed: boolean;
   /** Knockout / bounty format: extra rating for knockouts on close. */
   isBounty?: boolean;
-  /** Admin choice: regular, knockout, freeroll or team. Older nights leave this empty. */
-  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team';
+  /** Admin choice: regular, knockout, freeroll, team or boss. Older nights leave this empty. */
+  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team' | 'boss';
   /** Hidden by an admin: players do not see it in the Tournaments tab. */
   hidden?: boolean;
   /** True after finishing places / rating awards have been submitted. */

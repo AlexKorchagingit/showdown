@@ -467,6 +467,19 @@ export function AdminTournamentFinance() {
     }
   };
 
+  const setPlayerKnockouts = (playerId: string) => {
+    const player = field.find((p) => p.id === playerId);
+    if (!player || !bountyEvent || tournament.isClosed) return;
+    const raw = window.prompt('Сколько нокаутов сделал игрок?', String(player.knockouts ?? 0));
+    if (raw === null) return;
+    const knockouts = parseKnockoutCount(raw);
+    updateTournament(tournament.id, {
+      participants: tournament.participants.map((p) =>
+        p.id === playerId ? { ...p, knockouts } : p,
+      ),
+    });
+  };
+
   const eliminatePlayer = (playerId: string) => {
     const place = nextEliminatedPlace(field);
     if (place == null) return;
@@ -974,6 +987,16 @@ export function AdminTournamentFinance() {
                     ))}
                   </div>
 
+                  {bountyEvent && !tournament.isClosed ? (
+                    <FlatHit
+                      onClick={() => setPlayerKnockouts(player.id)}
+                      className="w-full py-2.5 rounded-xl text-[12px] font-800 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
+                      style={GOLD_HIT_STYLE}
+                    >
+                      <Crosshair size={14} strokeWidth={2.4} />
+                      Баунти
+                    </FlatHit>
+                  ) : null}
                   {!eliminated && (
                     <button
                       type="button"
