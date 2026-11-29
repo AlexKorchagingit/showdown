@@ -85,14 +85,14 @@ export const CLUB_LEGAL_DOCUMENTS: ClubLegalDocument[] = [
     id: 'poker-tda-ru',
     kind: 'file',
     title: 'Poker TDA 2026 Rules RU for SHOWDOWN',
-    file: '/legal/Poker_TDA_2026_rules_RU_4_SHOWDOWN',
+    file: '/legal/Poker_TDA_2026_rules_RU_4_SHOWDOWN.docx',
     updatedAt: '29.11.2026',
   },
   {
     id: 'poker-tda-en',
     kind: 'file',
     title: '2026 Poker TDA Rules DOCX Longform Vers 1.1 final',
-    file: '/legal/2026 Poker TDA Rules DOCX Longform Vers 1.1 final',
+    file: '/legal/2026 Poker TDA Rules DOCX Longform Vers 1.1 final.docx',
   },
   {
     id: 'requisites',
