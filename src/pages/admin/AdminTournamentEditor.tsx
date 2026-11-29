@@ -611,7 +611,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
   const navigate = useNavigate();
   const { tournaments, updateTournament, duplicateTournament, deleteTournament, refreshParticipants } = useTournaments();
   const { clubUsers } = useUser();
-  const { transactions, addCharge, addTicket, voidTransaction, refreshFinance } = useFinance();
+  const { transactions, addCharge, addTicket, voidTransaction, purgePlayerCharges, refreshFinance } = useFinance();
   const { openTimerForTournament } = useBindPokerTimer();
   const { isRunning, linkedTournamentId } = useBlinds();
   const separateTimer = shouldKeepLiveTimer({
@@ -854,13 +854,16 @@ function Editor({ tournament }: { tournament: Tournament }) {
     const player = tournament.participants.find((p) => p.id === id);
     if (!player) return;
     if (!window.confirm(removeTournamentPlayerConfirm(player.nickname, tournament.title))) return;
-    dropLoneArrivalEntry(player.userId ?? player.id, 'Игрок удалён из турнира');
-    if (pairingPlayerId === id) setPairingPlayerId(null);
-    patch({
-      participants: alignBustOutPlaces(
-        removeSeatKeepingTeams(tournament.participants, id, tournament.id),
-        tournament,
-      ),
+    const payerId = player.userId ?? player.id;
+    void purgePlayerCharges(tournament.id, payerId).then((ok) => {
+      if (!ok) return;
+      if (pairingPlayerId === id) setPairingPlayerId(null);
+      patch({
+        participants: alignBustOutPlaces(
+          removeSeatKeepingTeams(tournament.participants, id, tournament.id),
+          tournament,
+        ),
+      });
     });
   };
 

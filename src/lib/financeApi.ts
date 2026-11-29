@@ -105,6 +105,27 @@ export async function voidTransactionOnServer(transactionId: string, reason: str
   return transactionFromRow(row);
 }
 
+export async function purgeTournamentPlayerCharges(
+  tournamentId: string,
+  payerId: string,
+): Promise<number> {
+  const eventId = tournamentId.trim();
+  const payer = payerId.trim();
+  if (!eventId || !payer) throw new Error('Не удалось определить турнир или игрока');
+  const { data, error } = await supabase.rpc('club_purge_tournament_player_charges', {
+    p_tournament_id: eventId,
+    p_payer_id: payer,
+  });
+  if (error || !data || typeof data !== 'object') {
+    throw new Error('Не удалось удалить начисления игрока');
+  }
+  const deleted = (data as { deleted?: unknown }).deleted;
+  if (typeof deleted !== 'number' || !Number.isFinite(deleted) || deleted < 0) {
+    throw new Error('Сервер не подтвердил удаление начислений');
+  }
+  return deleted;
+}
+
 export async function adjustDealerHoursOnServer(input: DealerHoursInput): Promise<DealerHours> {
   if (input.delta !== 0.5 && input.delta !== -0.5) throw new Error('Изменяйте часы шагом в полчаса');
   const { data, error } = await supabase.rpc('club_adjust_dealer_hours', {

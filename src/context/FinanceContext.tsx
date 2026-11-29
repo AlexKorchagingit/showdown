@@ -16,6 +16,7 @@ import {
   adjustDealerHoursOnServer,
   markTransactionsPaid,
   compTransactions,
+  purgeTournamentPlayerCharges,
 } from '../lib/financeApi';
 import {
   type Transaction,
@@ -35,6 +36,7 @@ import {
   financeWatchRepeats,
   financeWatchScope,
 } from '../lib/financeWatch';
+import { playerTournamentCharges } from '../lib/playerTournamentCharges';
 
 function resolveLedgerUserId(userId: string): string | null {
   return ledgerChargeId(userId);
@@ -60,6 +62,8 @@ interface FinanceContextValue {
   markPaid: (transactionIds: string[]) => Promise<boolean>;
   compCharges: (transactionIds: string[]) => Promise<boolean>;
   voidTransaction: (transactionId: string, reason: string) => Promise<boolean>;
+  /** Hard-delete every cashier row for this seat in the tournament. */
+  purgePlayerCharges: (tournamentId: string, userId: string) => Promise<boolean>;
   markAllUnpaidForPlayer: (userId: string) => void;
   unpaidForPlayer: (tournamentId: string, userId: string) => Transaction[];
   unpaidTotalForPlayer: (tournamentId: string, userId: string) => number;
@@ -275,6 +279,28 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
     }
   }, [isLoading, loadError]);
 
+  const purgePlayerCharges = useCallback(
+    async (tournamentId: string, userId: string): Promise<boolean> => {
+      const payer = resolveLedgerUserId(userId);
+      if (!payer || !tournamentId.trim()) return false;
+      try {
+        await purgeTournamentPlayerCharges(tournamentId, payer);
+        mutationVersion.current++;
+        setTransactions((prev) => {
+          const drop = new Set(
+            playerTournamentCharges(prev, tournamentId, payer).map((tx) => tx.id),
+          );
+          return drop.size === 0 ? prev : prev.filter((tx) => !drop.has(tx.id));
+        });
+        return true;
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : 'Не удалось удалить начисления');
+        return false;
+      }
+    },
+    [],
+  );
+
   const unpaidForPlayer = useCallback(
     (tournamentId: string, userId: string) =>
       transactions.filter(
@@ -321,6 +347,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       markPaid,
       compCharges,
       voidTransaction,
+      purgePlayerCharges,
       markAllUnpaidForPlayer,
       unpaidForPlayer,
       unpaidTotalForPlayer,
@@ -341,6 +368,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       markPaid,
       compCharges,
       voidTransaction,
+      purgePlayerCharges,
       markAllUnpaidForPlayer,
       unpaidForPlayer,
       unpaidTotalForPlayer,
