@@ -139,6 +139,20 @@ describe('overlay plan', () => {
       [open, ...history],
       rebuys,
     )).toBe(10000);
+    expect(livePrizePool(
+      { ...open, guarantee: 15000, overlayBase: 12150, overlayPerHead: 0 },
+      [open, ...history],
+      rebuys,
+    )).toBe(15000);
+  });
+
+  it('hides the lobby overlay hint when the night is locked to guarantee only', () => {
+    const open = { ...closed('open', 'CHILL OUT', 0), isClosed: false, participants: [], overlayPerHead: 0 };
+    const history = [
+      { ...closed('old', 'CHILL OUT', 10), startDate: '2026-09-01', overlayPerHead: 80 },
+      { ...closed('new', 'FREEROLL CHILL OUT', 20), startDate: '2026-10-01', overlayPerHead: 100 },
+    ];
+    expect(lobbyOverlayFigures(open, [open, ...history])).toBeNull();
   });
 
   it('leaves a closed payout and a team battle on the stored guarantee', () => {

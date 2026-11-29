@@ -379,6 +379,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       });
       if (!newId) return '';
       try {
+        // perHead 0 locks the night to the guarantee only and blocks series inheritance.
         const saved = await saveTournamentOverlayRow(newId, guarantee, 0);
         setTournaments((prev) => prev.map((row) => (
           row.id === newId
@@ -386,8 +387,8 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
                 ...row,
                 hidden: true,
                 guarantee: saved.guarantee,
-                overlayBase: saved.overlayBase,
-                overlayPerHead: saved.overlayPerHead,
+                overlayBase: undefined,
+                overlayPerHead: 0,
               }
             : row
         )));
@@ -461,7 +462,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
             ? {
                 ...row,
                 guarantee: saved.guarantee,
-                overlayBase: saved.overlayBase,
+                overlayBase: saved.overlayPerHead === 0 ? undefined : saved.overlayBase,
                 overlayPerHead: saved.overlayPerHead,
               }
             : row

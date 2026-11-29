@@ -92,7 +92,13 @@ export function overlayRate(
   }
   const key = overlaySeriesKey(tournament.title);
   const inherited = tournaments
-    .filter((row) => row.id !== tournament.id && overlaySeriesKey(row.title) === key && typeof row.overlayPerHead === 'number')
+    .filter(
+      (row) =>
+        row.id !== tournament.id &&
+        overlaySeriesKey(row.title) === key &&
+        typeof row.overlayPerHead === 'number' &&
+        row.overlayPerHead > 0,
+    )
     .sort((a, b) => (a.startDate < b.startDate ? 1 : a.startDate > b.startDate ? -1 : 0))[0]?.overlayPerHead;
   return { base, perHead: inherited ?? DEFAULT_OVERLAY_PER_HEAD };
 }
@@ -102,10 +108,12 @@ export function lobbyOverlayFigures(
   tournament: Tournament,
   tournaments: readonly Tournament[],
 ): { people: number; perHead: number } | null {
+  const perHead = overlayRate(tournament, tournaments).perHead;
+  if (perHead <= 0) return null;
   const stats = seriesAverages(tournament, tournaments, []);
   const people = stats.nights > 0 ? Math.round(stats.people) : 0;
   if (people <= 0) return null;
-  return { people, perHead: overlayRate(tournament, tournaments).perHead };
+  return { people, perHead };
 }
 
 /** Closed nights of the same series. The selected open event is not part of the average. */
@@ -204,6 +212,8 @@ export function livePrizePool(
 ): number {
   const stored = Math.max(0, Math.round(Number(tournament.guarantee) || 0));
   if (!overlayIsLive(tournament)) return stored;
+  // Explicit 0 turns overlay off (used for copies): keep the stored guarantee only.
+  if (tournament.overlayPerHead === 0) return stored;
   const stats = seriesAverages(tournament, tournaments, transactions);
   const entries = entryCounts(tournament.id, transactions);
   const rate = overlayRate(tournament, tournaments);

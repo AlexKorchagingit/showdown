@@ -378,11 +378,16 @@ export function AdminBlindsTimer() {
   const overlayLedgerReady = !(overlayLive && financeLoading && transactions.length === 0);
   const prizePool = useMemo(() => {
     if (!tournament) return structure?.guarantee ?? 0;
+    if (tournament.overlayPerHead === 0) return tournament.guarantee;
     if (!overlayLedgerReady) return tournament.overlayBase ?? tournament.guarantee;
     return livePrizePool(tournament, tournaments, transactions);
   }, [overlayLedgerReady, structure?.guarantee, tournament, tournaments, transactions]);
   const overlayBase = tournament?.overlayBase ?? tournament?.guarantee ?? prizePool;
-  const overlayAdded = overlayLive && overlayLedgerReady && prizePool !== overlayBase;
+  const overlayAdded =
+    overlayLive &&
+    overlayLedgerReady &&
+    tournament?.overlayPerHead !== 0 &&
+    prizePool !== overlayBase;
   const fieldSize = registered;
   const hasEntries = fieldSize > 0;
   const payouts = useMemo(

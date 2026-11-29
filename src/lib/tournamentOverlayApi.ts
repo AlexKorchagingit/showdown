@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 export type SavedTournamentOverlay = {
   guarantee: number;
-  overlayBase: number;
+  overlayBase?: number;
   overlayPerHead: number;
   guaranteeLocked: boolean;
 };
@@ -22,16 +22,19 @@ export async function saveTournamentOverlay(
   }
   const row = data as {
     guarantee?: number;
-    overlay_base?: number;
+    overlay_base?: number | null;
     overlay_per_head?: number;
     guarantee_locked?: boolean;
   };
-  if (typeof row.guarantee !== 'number' || typeof row.overlay_base !== 'number' || typeof row.overlay_per_head !== 'number') {
+  if (typeof row.guarantee !== 'number' || typeof row.overlay_per_head !== 'number') {
+    throw new Error('Сервер не подтвердил оверлей');
+  }
+  if (row.overlay_per_head > 0 && typeof row.overlay_base !== 'number') {
     throw new Error('Сервер не подтвердил оверлей');
   }
   return {
     guarantee: row.guarantee,
-    overlayBase: row.overlay_base,
+    overlayBase: typeof row.overlay_base === 'number' ? row.overlay_base : undefined,
     overlayPerHead: row.overlay_per_head,
     guaranteeLocked: row.guarantee_locked === true,
   };
