@@ -12,9 +12,10 @@ function seat(id: string, arrived = true): Participant {
 }
 
 describe('boss format', () => {
-  it('counts one boss for every nine arrivals', () => {
+  it('counts one boss for every nine arrivals, and one below nine', () => {
     expect(bossQuota(0)).toBe(0);
-    expect(bossQuota(8)).toBe(0);
+    expect(bossQuota(1)).toBe(1);
+    expect(bossQuota(8)).toBe(1);
     expect(bossQuota(9)).toBe(1);
     expect(bossQuota(17)).toBe(1);
     expect(bossQuota(18)).toBe(2);

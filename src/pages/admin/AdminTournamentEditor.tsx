@@ -311,7 +311,7 @@ function ParticipantsEditor({
           >
             Определить BOSS-ов
             <span className="ml-2 font-600 opacity-80">
-              ({bosses.length}/{neededBosses}, 1 на 9 пришедших)
+              ({bosses.length}/{neededBosses}, от 1 · дальше 1 на 9)
             </span>
           </button>
         ) : null}
@@ -835,7 +835,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
     const arrived = tournament.participants.filter(isArrivedPlayer).length;
     const quota = bossQuota(arrived);
     if (quota <= 0) {
-      window.alert('Нужно минимум 9 пришедших игроков, чтобы выбрать BOSS-а');
+      window.alert('Отметьте хотя бы одного пришедшего игрока, чтобы выбрать BOSS-а');
       return;
     }
     void patch({ participants: assignRandomBosses(tournament.participants) });
@@ -1049,7 +1049,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
               >
                 Определить BOSS-ов
                 <span className="ml-2 font-600 opacity-80">
-                  (1 на 9 пришедших · сейчас{' '}
+                  (от 1 · дальше 1 на 9 · сейчас{' '}
                   {bossPlayers(tournament.participants).length}/
                   {bossQuota(tournament.participants.filter(isArrivedPlayer).length)})
                 </span>
