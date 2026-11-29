@@ -21,8 +21,8 @@ export function bossPlayers(participants: readonly Participant[]): Participant[]
 }
 
 /**
- * Pick a fresh random boss set of size `quota` from arrived seats.
- * Returns a new participant list with `isBoss` flags rewritten.
+ * Fill empty boss seats up to the quota.
+ * Current bosses stay; only non-boss arrivals are drawn for open slots.
  */
 export function assignRandomBosses(
   participants: readonly Participant[],
@@ -30,25 +30,24 @@ export function assignRandomBosses(
 ): Participant[] {
   const arrived = participants.filter(isArrivedPlayer);
   const quota = bossQuota(arrived.length);
-  if (quota <= 0) {
-    return participants.map((player) =>
-      player.isBoss === true ? { ...player, isBoss: false } : player,
-    );
-  }
+  const currentBossIds = new Set(
+    participants.filter((player) => player.isBoss === true).map((player) => player.id),
+  );
+  const openSlots = Math.max(0, quota - currentBossIds.size);
+  if (openSlots <= 0) return [...participants];
 
-  const pool = [...arrived];
+  const pool = arrived.filter((player) => !currentBossIds.has(player.id));
   for (let i = pool.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
     const swap = pool[i]!;
     pool[i] = pool[j]!;
     pool[j] = swap;
   }
-  const chosen = new Set(pool.slice(0, quota).map((player) => player.id));
-  return participants.map((player) => {
-    const next = chosen.has(player.id);
-    if ((player.isBoss === true) === next) return player;
-    return { ...player, isBoss: next };
-  });
+  const added = new Set(pool.slice(0, openSlots).map((player) => player.id));
+  if (added.size === 0) return [...participants];
+  return participants.map((player) =>
+    added.has(player.id) ? { ...player, isBoss: true } : player,
+  );
 }
 
 /** Drop one boss; other flags stay. */

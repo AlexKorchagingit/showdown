@@ -29,17 +29,27 @@ describe('boss format', () => {
     expect(isBossEvent({ title: 'CHILL OUT' })).toBe(false);
   });
 
-  it('picks a fresh random boss set from arrived players', () => {
+  it('fills empty boss seats without reshuffling current bosses', () => {
     const field = Array.from({ length: 20 }, (_, index) => seat(`p${index}`));
-    field[0] = { ...field[0]!, arrived: false };
+    field[1] = { ...field[1]!, isBoss: true };
     let cursor = 0;
-    const sequence = [0.9, 0.1, 0.5, 0.2, 0.8, 0.3, 0.7, 0.4, 0.6, 0.15, 0.55, 0.25];
+    const sequence = [0.05, 0.9, 0.4, 0.2, 0.7];
     const random = () => sequence[cursor++] ?? 0.5;
     const next = assignRandomBosses(field, random);
     const bosses = next.filter((player) => player.isBoss);
     expect(bosses).toHaveLength(2);
+    expect(next.find((player) => player.id === 'p1')?.isBoss).toBe(true);
     expect(bosses.every((player) => player.arrived === true)).toBe(true);
-    expect(next.find((player) => player.id === 'p0')?.isBoss).toBeFalsy();
+  });
+
+  it('leaves the list unchanged when boss seats are already full', () => {
+    const field = [
+      { ...seat('a'), isBoss: true },
+      { ...seat('b'), isBoss: true },
+      ...Array.from({ length: 16 }, (_, index) => seat(`p${index}`)),
+    ];
+    const next = assignRandomBosses(field, () => 0.1);
+    expect(next.filter((player) => player.isBoss).map((player) => player.id)).toEqual(['a', 'b']);
   });
 
   it('clears a single boss without touching the rest', () => {

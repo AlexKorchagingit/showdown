@@ -838,6 +838,11 @@ function Editor({ tournament }: { tournament: Tournament }) {
       window.alert('Отметьте хотя бы одного пришедшего игрока, чтобы выбрать BOSS-а');
       return;
     }
+    const current = bossPlayers(tournament.participants).length;
+    if (current >= quota) {
+      window.alert('Слоты BOSS уже заполнены. Уберите босса крестиком, затем нажмите снова.');
+      return;
+    }
     void patch({ participants: assignRandomBosses(tournament.participants) });
   };
 
