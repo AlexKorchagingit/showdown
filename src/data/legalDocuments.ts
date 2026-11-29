@@ -3,18 +3,11 @@ export type LegalDocId = 'personal-data' | 'mailing' | 'local-storage';
 export type ClubLegalDocument = {
   id: string;
   title: string;
+  kind: 'images';
+  slug: string;
+  pages: number;
   updatedAt?: string;
-} & (
-  | {
-      kind: 'images';
-      slug: string;
-      pages: number;
-    }
-  | {
-      kind: 'file';
-      file: string;
-    }
-);
+};
 
 /** Image-based papers in About → Legal (`public/legal/<slug>-N.png`). */
 export const CLUB_LEGAL_DOCUMENTS: ClubLegalDocument[] = [
@@ -83,16 +76,18 @@ export const CLUB_LEGAL_DOCUMENTS: ClubLegalDocument[] = [
   },
   {
     id: 'poker-tda-ru',
-    kind: 'file',
+    kind: 'images',
     title: 'Poker TDA 2026 Rules RU for SHOWDOWN',
-    file: '/legal/Poker_TDA_2026_rules_RU_4_SHOWDOWN.docx',
+    slug: 'poker_tda_ru',
+    pages: 34,
     updatedAt: '29.11.2026',
   },
   {
     id: 'poker-tda-en',
-    kind: 'file',
+    kind: 'images',
     title: '2026 Poker TDA Rules DOCX Longform Vers 1.1 final',
-    file: '/legal/2026 Poker TDA Rules DOCX Longform Vers 1.1 final.docx',
+    slug: 'poker_tda_en',
+    pages: 26,
   },
   {
     id: 'requisites',
@@ -108,7 +103,6 @@ export function clubLegalById(id: string): ClubLegalDocument | undefined {
 }
 
 export function clubLegalPageFiles(document: ClubLegalDocument): string[] {
-  if (document.kind !== 'images') return [];
   return Array.from({ length: document.pages }, (_, index) => `/legal/${document.slug}-${index + 1}.png`);
 }
 

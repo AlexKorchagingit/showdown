@@ -64,19 +64,17 @@ export function LegalImageModal({ document: legalDocument, onClose }: LegalImage
         onTouchMove={(event) => event.stopPropagation()}
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          {legalDocument.kind === 'images'
-            ? pages.map((page, index) => (
-                <img
-                  key={page}
-                  src={asset(page)}
-                  alt={`${legalDocument.title}, стр. ${index + 1}`}
-                  draggable={false}
-                  onContextMenu={preventCopy}
-                  onDragStart={preventCopy}
-                  className="pointer-events-none w-full select-none bg-white object-contain shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
-                />
-              ))
-            : null}
+          {pages.map((page, index) => (
+            <img
+              key={page}
+              src={asset(page)}
+              alt={`${legalDocument.title}, стр. ${index + 1}`}
+              draggable={false}
+              onContextMenu={preventCopy}
+              onDragStart={preventCopy}
+              className="pointer-events-none w-full select-none bg-white object-contain shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+            />
+          ))}
         </div>
       </div>
     </div>,
