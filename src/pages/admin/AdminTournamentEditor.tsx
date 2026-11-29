@@ -1036,25 +1036,6 @@ function Editor({ tournament }: { tournament: Tournament }) {
                 })
               }
             />
-            {isBossEvent(tournament) && !isFinished ? (
-              <button
-                type="button"
-                onClick={assignBosses}
-                className="w-full rounded-xl px-3 py-3 text-[13px] font-800 active:scale-[0.98]"
-                style={{
-                  background: 'rgba(239,68,68,0.16)',
-                  border: '1px solid rgba(239,68,68,0.5)',
-                  color: '#fecaca',
-                }}
-              >
-                Определить BOSS-ов
-                <span className="ml-2 font-600 opacity-80">
-                  (от 1 · дальше 1 на 9 · сейчас{' '}
-                  {bossPlayers(tournament.participants).length}/
-                  {bossQuota(tournament.participants.filter(isArrivedPlayer).length)})
-                </span>
-              </button>
-            ) : null}
             <BlindStructurePicker
               structureId={tournament.blindStructureId}
               structureName={tournament.blindStructure}
