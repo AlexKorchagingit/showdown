@@ -1,5 +1,5 @@
 import type { Participant, Tournament } from '../types/tournament';
-import { eventFormatOf } from './eventFormat';
+import { formatUsesBounty } from './eventFormat';
 
 function placeBase(place: number, totalPlayers: number): number {
   const field = Math.max(0, Math.trunc(Number(totalPlayers) || 0));
@@ -28,11 +28,11 @@ export function calculateRubies(
   return Math.round(base * 0.75) + knockoutBonus;
 }
 
-/** Bounty flag, or the word "Bounty" in the title / assigned structure name. */
+/** Knockout nights, and BOSS nights that keep the bounty flag / bounty in the title. */
 export function isBountyEvent(
   tournament: Pick<Tournament, 'isBounty' | 'title' | 'blindStructure' | 'eventFormat'>,
 ): boolean {
-  return eventFormatOf(tournament) === 'knockout';
+  return formatUsesBounty(tournament);
 }
 
 /** Stamp each participant with a one-shot ruby award from their finishing place. */

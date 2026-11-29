@@ -24,7 +24,7 @@ describe('boss format', () => {
   it('reads the saved boss format', () => {
     expect(isBossEvent({ eventFormat: 'boss' })).toBe(true);
     expect(isBossEvent({ title: 'BOSS NIGHT' })).toBe(true);
-    expect(isBossEvent({ title: 'BOSS BOUNTY' })).toBe(false);
+    expect(isBossEvent({ title: 'BOSS BOUNTY' })).toBe(true);
     expect(isBossEvent({ title: 'CHILL OUT' })).toBe(false);
   });
 

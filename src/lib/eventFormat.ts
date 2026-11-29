@@ -33,12 +33,25 @@ export function eventFormatOf(tournament: FormatSource | null | undefined): Even
   if (isEventFormat(tournament.eventFormat)) return tournament.eventFormat;
   const text = `${tournament.title ?? ''} ${tournament.blindStructure ?? ''}`;
   if (/team battle/i.test(text)) return 'team';
-  // BOSS BOUNTY stays a knockout night; a plain BOSS title is the boss format.
-  if (/boss/i.test(text) && !/bounty/i.test(text)) return 'boss';
+  if (/boss/i.test(text)) return 'boss';
   if (tournament.isBounty === true) return 'knockout';
   if (/freeroll/i.test(text)) return 'freeroll';
   if (/bounty/i.test(text)) return 'knockout';
   return 'regular';
+}
+
+/** Boss nights can still pay knockouts when the bounty flag / title says so. */
+export function formatUsesBounty(tournament: FormatSource | null | undefined): boolean {
+  if (!tournament) return false;
+  const format = eventFormatOf(tournament);
+  if (format === 'knockout') return true;
+  if (format === 'boss') {
+    return (
+      tournament.isBounty === true ||
+      /bounty/i.test(`${tournament.title ?? ''} ${tournament.blindStructure ?? ''}`)
+    );
+  }
+  return false;
 }
 
 export function isFreerollEvent(tournament: FormatSource | null | undefined): boolean {

@@ -81,7 +81,9 @@ function CreateTournamentForm({ onCreated }: { onCreated: (id: string) => void }
       about: form.about.trim(),
       features: form.features,
       eventFormat: form.eventFormat,
-      isBounty: form.eventFormat === 'knockout',
+      isBounty:
+        form.eventFormat === 'knockout' ||
+        (form.eventFormat === 'boss' && /bounty/i.test(form.title)),
       participants: [],
       lateRegUntil: '22:45',
       blindStructure: selectedStructure?.name ?? 'Плавная',
