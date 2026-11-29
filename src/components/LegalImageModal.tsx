@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ClipboardEvent, type DragEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { clubLegalPageFiles, type ClubLegalDocument } from '../data/legalDocuments';
 import { asset } from '../lib/assets';
@@ -11,6 +11,10 @@ interface LegalImageModalProps {
 
 export function LegalImageModal({ document: legalDocument, onClose }: LegalImageModalProps) {
   const pages = clubLegalPageFiles(legalDocument);
+  const preventCopy = (event: ClipboardEvent | MouseEvent | DragEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   useEffect(() => {
     const previousOverflow = window.document.body.style.overflow;
@@ -27,6 +31,9 @@ export function LegalImageModal({ document: legalDocument, onClose }: LegalImage
       role="dialog"
       aria-modal="true"
       aria-label={legalDocument.title}
+      onCopy={preventCopy}
+      onCut={preventCopy}
+      onContextMenu={preventCopy}
     >
       <header className="flex shrink-0 items-start gap-3 px-4 py-3">
         <h2 className="min-w-0 flex-1 pt-1 text-[15px] font-800 leading-snug text-white">
@@ -57,17 +64,19 @@ export function LegalImageModal({ document: legalDocument, onClose }: LegalImage
         onTouchMove={(event) => event.stopPropagation()}
       >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          {pages.map((page, index) => (
-            <img
-              key={page}
-              src={asset(page)}
-              alt={`${legalDocument.title}, стр. ${index + 1}`}
-              draggable={false}
-              onContextMenu={(event) => event.preventDefault()}
-              onDragStart={(event) => event.preventDefault()}
-              className="pointer-events-none w-full select-none bg-white object-contain shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
-            />
-          ))}
+          {legalDocument.kind === 'images'
+            ? pages.map((page, index) => (
+                <img
+                  key={page}
+                  src={asset(page)}
+                  alt={`${legalDocument.title}, стр. ${index + 1}`}
+                  draggable={false}
+                  onContextMenu={preventCopy}
+                  onDragStart={preventCopy}
+                  className="pointer-events-none w-full select-none bg-white object-contain shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                />
+              ))
+            : null}
         </div>
       </div>
     </div>,

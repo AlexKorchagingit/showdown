@@ -5,6 +5,7 @@ import { ArrowLeft, FileText, GraduationCap, Trophy } from 'lucide-react';
 import { CLUB_LEGAL_DOCUMENTS, type ClubLegalDocument } from '../data/legalDocuments';
 import { CLUB_PHOTOS, clubPhotoSrc } from '../data/clubPhotos';
 import { LegalImageModal } from '../components/LegalImageModal';
+import { asset } from '../lib/assets';
 
 type AboutTab = 'general' | 'legal';
 
@@ -140,6 +141,13 @@ function GeneralTab() {
 
 function LegalTab() {
   const [active, setActive] = useState<ClubLegalDocument | null>(null);
+  const openDocument = (document: ClubLegalDocument) => {
+    if (document.kind === 'file') {
+      window.open(asset(document.file), '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setActive(document);
+  };
 
   return (
     <div>
@@ -152,12 +160,19 @@ function LegalTab() {
           <button
             key={document.id}
             type="button"
-            onClick={() => setActive(document)}
+            onClick={() => openDocument(document)}
             className="w-full flex justify-between items-center p-4 bg-[#231A16] rounded-lg active:opacity-90 transition-opacity text-left"
           >
             <span className="flex items-center gap-3 min-w-0">
               <FileText size={18} strokeWidth={2.1} className="text-[#D99962] shrink-0" />
-              <span className="text-[13px] font-600 text-white leading-snug">{document.title}</span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-600 text-white leading-snug">{document.title}</span>
+                {document.updatedAt ? (
+                  <span className="block mt-1 text-[11px] font-600 text-[#D99962]">
+                    Обновлено: {document.updatedAt}
+                  </span>
+                ) : null}
+              </span>
             </span>
           </button>
         ))}
