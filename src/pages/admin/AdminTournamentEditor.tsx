@@ -1104,30 +1104,32 @@ function Editor({ tournament }: { tournament: Tournament }) {
               <h3 className={`${SECTION_TITLE} mb-3`} style={{ color: '#F2D8A7' }}>
                 Особенности (пунктами)
               </h3>
-              <StackFeatureFields
-                features={tournament.features}
-                fallbackStart={tournament.stackSize}
-                onChange={(features) => {
-                  const starting = stackDraftFromFeatures(features).starting;
-                  patch({
-                    features,
-                    ...(starting ? { stackSize: starting } : {}),
-                  });
-                }}
-              />
-              <FeatureListEditor
-                features={tournament.features.filter(
-                  (line) => !parseStackFeatureLine(line) && !isLegacyStartingStackLine(line),
-                )}
-                onChange={(features) =>
-                  patch({
-                    features: featuresWithStackDraft(
+              <div className="space-y-5">
+                <StackFeatureFields
+                  features={tournament.features}
+                  fallbackStart={tournament.stackSize}
+                  onChange={(features) => {
+                    const starting = stackDraftFromFeatures(features).starting;
+                    patch({
                       features,
-                      stackDraftFromFeatures(tournament.features, tournament.stackSize),
-                    ),
-                  })
-                }
-              />
+                      ...(starting ? { stackSize: starting } : {}),
+                    });
+                  }}
+                />
+                <FeatureListEditor
+                  features={tournament.features.filter(
+                    (line) => !parseStackFeatureLine(line) && !isLegacyStartingStackLine(line),
+                  )}
+                  onChange={(features) =>
+                    patch({
+                      features: featuresWithStackDraft(
+                        features,
+                        stackDraftFromFeatures(tournament.features, tournament.stackSize),
+                      ),
+                    })
+                  }
+                />
+              </div>
             </section>
 
             <div style={{ height: 1, background: 'rgba(255,255,255,0.06)' }} />
