@@ -11,11 +11,11 @@ import {
   YAxis,
 } from 'recharts';
 import { useFinance } from '../../../context/FinanceContext';
+import { DebtPaymentModal } from '../../../components/admin/DebtPaymentModal';
 import { FetchErrorCard } from '../../../components/FetchErrorCard';
 import { ScreenLoading } from '../../../components/ScreenLoading';
 import { useTournaments } from '../../../context/TournamentContext';
 import {
-  settleDebtConfirm,
   transactionVoidPrompt,
   voidTransactionConfirm,
 } from '../../../lib/transactionVoid';
@@ -77,7 +77,17 @@ function newestFirst(a: Transaction, b: Transaction): number {
 }
 
 export function CashierTab() {
-  const { transactions, voidedTransactions, markPaid, voidTransaction, isTransactionVoiding, isLoading, loadError, refreshFinance } = useFinance();
+  const {
+    transactions,
+    voidedTransactions,
+    markPaid,
+    compCharges,
+    voidTransaction,
+    isTransactionVoiding,
+    isLoading,
+    loadError,
+    refreshFinance,
+  } = useFinance();
   const { tournaments } = useTournaments();
   const [period, setPeriod] = useState<FinancePeriod>('today');
 
@@ -85,6 +95,8 @@ export function CashierTab() {
     void refreshFinance('all');
   }, [refreshFinance]);
   const [sheet, setSheet] = useState<SheetKind | null>(null);
+  const [settlingId, setSettlingId] = useState<string | null>(null);
+  const [settlingBusy, setSettlingBusy] = useState(false);
 
   const tournamentTitle = (id: string) => tournaments.find((t) => t.id === id)?.title ?? id;
   const startByTournament = useMemo(
@@ -160,9 +172,20 @@ export function CashierTab() {
     if (reason !== null) void voidTransaction(tx.id, reason);
   };
 
+  const settlingTx = settlingId
+    ? transactions.find((tx) => tx.id === settlingId && tx.status === 'unpaid') ?? null
+    : null;
+
+  const settleSelected = async (ids: string[], mode: 'pay' | 'comp') => {
+    if (settlingBusy || ids.length === 0) return;
+    setSettlingBusy(true);
+    const done = mode === 'pay' ? await markPaid(ids) : await compCharges(ids);
+    setSettlingBusy(false);
+    if (done) setSettlingId(null);
+  };
+
   const handleSettle = (tx: Transaction) => {
-    if (!window.confirm(settleDebtConfirm(tx, nameOf(tx)))) return;
-    void markPaid([tx.id]);
+    setSettlingId(tx.id);
   };
 
   if (isLoading) return <ScreenLoading label="Загрузка кассы…" />;
@@ -362,6 +385,19 @@ export function CashierTab() {
           </div>,
           document.body,
         )}
+
+      <DebtPaymentModal
+        open={Boolean(settlingId)}
+        nickname={settlingTx ? nameOf(settlingTx) : ''}
+        transactions={settlingTx ? [settlingTx] : []}
+        busy={settlingBusy}
+        onClose={() => {
+          if (!settlingBusy) setSettlingId(null);
+        }}
+        onPay={(ids) => void settleSelected(ids, 'pay')}
+        onComp={(ids) => void settleSelected(ids, 'comp')}
+        detailOf={(tx) => tournamentTitle(tx.tournamentId)}
+      />
     </div>
   );
 }

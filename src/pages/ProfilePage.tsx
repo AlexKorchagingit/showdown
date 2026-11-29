@@ -17,9 +17,11 @@ import {
 import { formatBirthDate, resolvePublicProfile, type PublicProfileStats } from '../lib/playerName';
 import { clubRatingPlayers } from '../lib/clubRating';
 import { collectPlayerGameHistory, computePlayerAdminStats, playerWinHistory, summarizePlayerGameHistory } from '../lib/playerAnalytics';
-import { clearAllDebtsConfirm } from '../lib/transactionVoid';
+import { isActiveTransaction } from '../lib/transactionVoid';
 import { AdminPlayerStats } from '../components/admin/AdminPlayerStats';
+import { DebtPaymentModal } from '../components/admin/DebtPaymentModal';
 import { GameHistorySheet } from '../components/GameHistorySheet';
+import type { Transaction } from '../types/finance';
 
 const SIDE_STAT_SIZES = ['text-4xl', 'text-3xl', 'text-2xl', 'text-xl', 'text-lg'] as const;
 
@@ -40,11 +42,13 @@ export function ProfilePage() {
   const { isAdmin, userId, clubUsers } = useUser();
   const { tournaments } = useTournaments();
   useFullTournamentRosters();
-  const { transactions, getDealerHours, markAllUnpaidForPlayer } = useFinance();
+  const { transactions, getDealerHours, markPaid, compCharges } = useFinance();
   const [isExpanded, setIsExpanded] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [winsOpen, setWinsOpen] = useState(false);
+  const [debtPayOpen, setDebtPayOpen] = useState(false);
+  const [debtPayBusy, setDebtPayBusy] = useState(false);
 
   const readOnly = Boolean(playerId);
   const state = (location.state ?? null) as Partial<PublicProfileStats> | null;
@@ -96,6 +100,27 @@ export function ProfilePage() {
   }, [isAdmin, statsPlayerId, displayNickname, tournaments, transactions, getDealerHours]);
 
   const showAdminStats = Boolean(adminStats);
+
+  const unpaidForProfile = useMemo(() => {
+    if (!statsPlayerId) return [] as Transaction[];
+    return transactions
+      .filter(
+        (tx) =>
+          tx.userId === statsPlayerId &&
+          tx.status === 'unpaid' &&
+          isActiveTransaction(tx),
+      )
+      .slice()
+      .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  }, [transactions, statsPlayerId]);
+
+  const settleProfileDebt = async (ids: string[], mode: 'pay' | 'comp') => {
+    if (debtPayBusy || ids.length === 0) return;
+    setDebtPayBusy(true);
+    const done = mode === 'pay' ? await markPaid(ids) : await compCharges(ids);
+    setDebtPayBusy(false);
+    if (done) setDebtPayOpen(false);
+  };
 
   const gameHistory = useMemo(() => {
     const ids = readOnly ? [subjectUserId] : [subjectUserId, userId, CURRENT_USER_ID];
@@ -332,17 +357,26 @@ export function ProfilePage() {
           stats={adminStats}
           onClose={() => setStatsOpen(false)}
           onClearDebts={
-            statsPlayerId
-              ? () => {
-                  if (!window.confirm(clearAllDebtsConfirm(displayNickname, adminStats.clubDebt))) {
-                    return;
-                  }
-                  markAllUnpaidForPlayer(statsPlayerId);
-                }
+            statsPlayerId && unpaidForProfile.length > 0
+              ? () => setDebtPayOpen(true)
               : undefined
           }
         />
       )}
+      <DebtPaymentModal
+        open={debtPayOpen}
+        nickname={displayNickname}
+        transactions={unpaidForProfile}
+        busy={debtPayBusy}
+        onClose={() => {
+          if (!debtPayBusy) setDebtPayOpen(false);
+        }}
+        onPay={(ids) => void settleProfileDebt(ids, 'pay')}
+        onComp={(ids) => void settleProfileDebt(ids, 'comp')}
+        detailOf={(tx) =>
+          tournaments.find((row) => row.id === tx.tournamentId)?.title ?? tx.tournamentId
+        }
+      />
       {gamesOpen ? (
         <GameHistorySheet rows={gameHistory} onClose={() => setGamesOpen(false)} />
       ) : null}

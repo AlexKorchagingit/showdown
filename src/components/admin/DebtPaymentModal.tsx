@@ -7,12 +7,14 @@ import { formatTxDateTime } from '../../lib/transactionDisplay';
 interface Props {
   open: boolean;
   nickname: string;
-  /** Unpaid charges of one player in one tournament. */
+  /** Unpaid charges for one player (one tournament or across the club). */
   transactions: Transaction[];
   busy: boolean;
   onClose: () => void;
   onPay: (transactionIds: string[]) => void;
   onComp: (transactionIds: string[]) => void;
+  /** Optional second line under the charge type (e.g. tournament title). */
+  detailOf?: (tx: Transaction) => string | null;
 }
 
 function formatRub(value: number): string {
@@ -37,6 +39,7 @@ export function DebtPaymentModal({
   onClose,
   onPay,
   onComp,
+  detailOf,
 }: Props) {
   // Everything is selected by default, so only the unticked ids are tracked:
   // a background finance refresh then cannot wipe the admin's choice.
@@ -154,6 +157,11 @@ export function DebtPaymentModal({
                           <span className="block text-[13px] font-700 text-white">
                             {TRANSACTION_TYPE_LABEL[tx.type]}
                           </span>
+                          {detailOf?.(tx) ? (
+                            <span className="block text-[11px] truncate" style={{ color: '#D99962' }}>
+                              {detailOf(tx)}
+                            </span>
+                          ) : null}
                           <span className="block text-[11px]" style={{ color: '#8c8c88' }}>
                             {formatTxDateTime(tx.date)}
                           </span>
