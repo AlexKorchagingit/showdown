@@ -1,4 +1,5 @@
 import { formatIsoDay, startOfDay } from './financePeriod';
+import { monthKeyFromDate, monthKeyFromIsoDay } from './chartMonthStyle';
 import { compareByStart } from './tournamentStatus';
 import type { Tournament } from '../types/tournament';
 
@@ -11,6 +12,8 @@ export type AttendanceChartRow = {
   tick: string;
   title: string;
   players: number;
+  /** `YYYY-MM` for month colouring and the average line. */
+  monthKey: string;
   /** A calendar day after today: nothing has happened yet, so it is drawn empty. */
   future?: boolean;
 };
@@ -189,6 +192,7 @@ export function buildAttendanceChart(
         tick,
         title: slot.titles.join(' · '),
         players: slot.players,
+        monthKey: parsed ? monthKeyFromDate(parsed) : monthKeyFromIsoDay(id),
         future: parsed ? parsed.getTime() > today : false,
       };
     });
@@ -203,12 +207,14 @@ export function buildAttendanceChart(
   return sorted.map(({ tournament, players }) => {
     const date = formatAttendanceDate(tournament.startDate, now);
     const time = formatAttendanceTime(tournament.startTime);
+    const day = parseTournamentDay(tournament.startDate);
     return {
       id: tournament.id,
       label: (dateCounts.get(date) ?? 0) > 1 && time ? `${date} ${time}` : date,
       tick: (dateCounts.get(date) ?? 0) > 1 && time ? `${date} ${time}` : date,
       title: tournament.title,
       players,
+      monthKey: day ? monthKeyFromDate(day) : monthKeyFromIsoDay(tournament.startDate),
     };
   });
 }
