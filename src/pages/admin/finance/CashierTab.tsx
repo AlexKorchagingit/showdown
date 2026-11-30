@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
+  Legend,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -92,7 +93,7 @@ export function CashierTab() {
     refreshFinance,
   } = useFinance();
   const { tournaments } = useTournaments();
-  const [period, setPeriod] = useState<FinancePeriod>('today');
+  const [period, setPeriod] = useState<FinancePeriod>('month');
 
   useEffect(() => {
     void refreshFinance('all');
@@ -239,9 +240,12 @@ export function CashierTab() {
         <p className="px-3 text-[11px] font-700 uppercase tracking-[0.16em] mb-2" style={{ color: '#8c8c88' }}>
           Выручка по турнирам
         </p>
-        <div className="h-48">
+        <p className="px-3 text-[11px] leading-snug mb-2" style={{ color: '#6B6360' }}>
+          Цвет столбцов — по календарному месяцу, пунктир — среднее за этот месяц
+        </p>
+        <div className="h-52">
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
               <XAxis
                 dataKey="label"
@@ -270,7 +274,14 @@ export function CashierTab() {
                   name === 'monthAverage' ? 'Среднее за месяц' : 'Оплачено',
                 ]}
               />
-              <Bar dataKey="amount" maxBarSize={28} radius={[4, 4, 0, 0]}>
+              <Legend
+                verticalAlign="top"
+                align="right"
+                iconType="plainline"
+                wrapperStyle={{ fontSize: 11, color: '#A39B98', paddingBottom: 4 }}
+                formatter={(value) => (value === 'monthAverage' ? 'Среднее за месяц' : 'Оплачено')}
+              />
+              <Bar dataKey="amount" name="amount" maxBarSize={28} radius={[4, 4, 0, 0]}>
                 {chartData.map((row) => (
                   <Cell
                     key={`${row.monthKey}-${row.label}`}
@@ -281,9 +292,11 @@ export function CashierTab() {
               <Line
                 type="stepAfter"
                 dataKey="monthAverage"
+                name="monthAverage"
                 stroke="#F2D8A7"
-                strokeWidth={2}
-                dot={false}
+                strokeWidth={3}
+                strokeDasharray="7 4"
+                dot={{ r: 3, fill: '#F2D8A7', strokeWidth: 0 }}
                 connectNulls={false}
                 isAnimationActive={false}
               />
