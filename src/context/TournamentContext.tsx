@@ -81,6 +81,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   const [loadError, setLoadError] = useState<string | null>(null);
   const personnel = usePersonnel(account?.id ?? '', account?.role);
   const rosterFetchGen = useRef<Record<string, number>>({});
+  const pendingRosters = useRef<Record<string, { participants: Participant[]; gen: number }>>({});
   const tournamentsRef = useRef<Tournament[]>([]);
   tournamentsRef.current = tournaments;
   const visibleTournaments = useMemo(() => {
@@ -130,17 +131,28 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   }, [fetchTournaments]);
 
   const applyRoster = useCallback((tournamentId: string, participants: Participant[], gen: number) => {
-    if (rosterFetchGen.current[tournamentId] !== gen) return false;
+    if (rosterFetchGen.current[tournamentId] !== gen) {
+      delete pendingRosters.current[tournamentId];
+      return false;
+    }
     const current = tournamentsRef.current.find((tournament) => tournament.id === tournamentId);
-    if (!current) return false;
+    if (!current) {
+      // Snapshot often lands after the first roster read on a hard reload — keep the seats.
+      pendingRosters.current[tournamentId] = { participants, gen };
+      return false;
+    }
     const suspiciousEmpty =
       participants.length === 0 &&
       (current.occupiedCount ?? 0) > 0 &&
       current.participants.length === 0;
     if (suspiciousEmpty) return false;
+    delete pendingRosters.current[tournamentId];
     setTournaments((prev) => {
       const row = prev.find((tournament) => tournament.id === tournamentId);
-      if (!row) return prev;
+      if (!row) {
+        pendingRosters.current[tournamentId] = { participants, gen };
+        return prev;
+      }
       if (
         participants.length === 0 &&
         (row.occupiedCount ?? 0) > 0 &&
@@ -157,6 +169,15 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     });
     return true;
   }, []);
+
+  useEffect(() => {
+    const pending = Object.entries(pendingRosters.current);
+    if (pending.length === 0) return;
+    for (const [tournamentId, roster] of pending) {
+      if (!tournamentsRef.current.some((row) => row.id === tournamentId)) continue;
+      applyRoster(tournamentId, roster.participants, roster.gen);
+    }
+  }, [applyRoster, tournaments]);
 
   const refreshParticipants = useCallback(async (tournamentId: string) => {
     const gen = (rosterFetchGen.current[tournamentId] ?? 0) + 1;

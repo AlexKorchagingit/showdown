@@ -263,7 +263,7 @@ export function AdminTournamentFinance() {
   }, [tournament?.id, tournament?.adminSecretComment]);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || !tournament) return;
     const pull = () => {
       if (document.visibilityState !== 'visible') return;
       void refreshParticipants(id);
@@ -276,7 +276,7 @@ export function AdminTournamentFinance() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', pull);
     };
-  }, [id, refreshFinance, refreshParticipants]);
+  }, [id, tournament?.id, refreshFinance, refreshParticipants]);
 
   useEffect(() => {
     closingRef.current = false;
