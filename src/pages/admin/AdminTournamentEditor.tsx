@@ -609,7 +609,14 @@ function ParticipantsEditor({
 /* ── Editor body ────────────────────────────────────────────────────────── */
 function Editor({ tournament }: { tournament: Tournament }) {
   const navigate = useNavigate();
-  const { tournaments, updateTournament, duplicateTournament, deleteTournament, refreshParticipants } = useTournaments();
+  const {
+    tournaments,
+    updateTournament,
+    duplicateTournament,
+    deleteTournament,
+    refreshParticipants,
+    unlockCopyOverlay,
+  } = useTournaments();
   const { clubUsers } = useUser();
   const { transactions, addCharge, addTicket, voidTransaction, purgePlayerCharges, refreshFinance } = useFinance();
   const { openTimerForTournament } = useBindPokerTimer();
@@ -1239,7 +1246,14 @@ function Editor({ tournament }: { tournament: Tournament }) {
                   ? 'Скрыть турнир из списка игроков? Состав, касса и история сохранятся. Игроки не увидят его в текущих и прошедших.'
                   : 'Вернуть турнир в общий список игроков?',
               );
-              if (ok) void patch({ hidden: hide });
+              if (!ok) return;
+              void (async () => {
+                const shown = await patch({ hidden: hide });
+                // Copies keep overlay off while hidden; turning the night public restores it.
+                if (shown && !hide && tournament.overlayPerHead === 0) {
+                  void unlockCopyOverlay(tournament.id);
+                }
+              })();
             }}
             className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-[15px] font-700 text-white active:scale-[0.98] transition-transform"
             style={{ background: '#463129', border: '1px solid #D99962' }}

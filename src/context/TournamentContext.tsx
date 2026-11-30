@@ -27,6 +27,7 @@ import { withPersonnel, type PersonnelIntent, type PersonnelRoster } from '../li
 import { setTournamentRegistration } from '../lib/tournamentRegistration';
 import { requestErrorMessage } from '../lib/network';
 import { saveTournamentOverlay as saveTournamentOverlayRow } from '../lib/tournamentOverlayApi';
+import { DEFAULT_OVERLAY_PER_HEAD, shouldUnlockCopyOverlay } from '../lib/overlayPlan';
 import { saveTournamentClock } from '../lib/tournamentClockApi';
 import type { FinishForecastMark } from '../lib/finishForecastLog';
 
@@ -49,7 +50,13 @@ interface TournamentContextValue {
     options: { includeParticipants: boolean },
   ) => Promise<string>;
   deleteTournament: (tournamentId: string) => Promise<boolean>;
-  saveTournamentOverlay: (tournamentId: string, base: number, perHead: number) => Promise<boolean>;
+  saveTournamentOverlay: (
+    tournamentId: string,
+    base: number,
+    perHead: number | null,
+  ) => Promise<boolean>;
+  /** Clear the copy overlay lock on a public live night so the series rate applies. */
+  unlockCopyOverlay: (tournamentId: string) => Promise<boolean>;
   savePlayedClock: (tournamentId: string, start: string, end: string) => Promise<boolean>;
   rememberFinishForecasts: (tournamentId: string, marks: FinishForecastMark[]) => void;
   personnelRosters: Record<string, PersonnelRoster>;
@@ -449,33 +456,88 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     [account?.id],
   );
 
+  const applyOverlaySave = useCallback(
+    async (tournamentId: string, base: number, perHead: number | null) => {
+      const saved = await saveTournamentOverlayRow(tournamentId, base, perHead);
+      setTournaments((prev) => prev.map((row) => (
+        row.id === tournamentId
+          ? {
+              ...row,
+              guarantee: saved.guarantee,
+              overlayBase:
+                saved.overlayPerHead === 0 || saved.overlayPerHead == null
+                  ? undefined
+                  : saved.overlayBase,
+              overlayPerHead: saved.overlayPerHead,
+            }
+          : row
+      )));
+      return true;
+    },
+    [],
+  );
+
   const saveTournamentOverlay = useCallback(
-    async (tournamentId: string, base: number, perHead: number) => {
+    async (tournamentId: string, base: number, perHead: number | null) => {
       if (!account?.id) {
         window.alert('Не удалось подтвердить администратора');
         return false;
       }
       try {
-        const saved = await saveTournamentOverlayRow(tournamentId, base, perHead);
-        setTournaments((prev) => prev.map((row) => (
-          row.id === tournamentId
-            ? {
-                ...row,
-                guarantee: saved.guarantee,
-                overlayBase: saved.overlayPerHead === 0 ? undefined : saved.overlayBase,
-                overlayPerHead: saved.overlayPerHead,
-              }
-            : row
-        )));
-        return true;
+        return await applyOverlaySave(tournamentId, base, perHead);
       } catch (error) {
         console.error(error);
         window.alert(error instanceof Error ? error.message : 'Не удалось сохранить оверлей');
         return false;
       }
     },
-    [account?.id],
+    [account?.id, applyOverlaySave],
   );
+
+  const unlockCopyOverlay = useCallback(
+    async (tournamentId: string) => {
+      if (!account?.id) return false;
+      const current = tournamentsRef.current.find((row) => row.id === tournamentId);
+      if (!current || !shouldUnlockCopyOverlay(current)) return false;
+      const base = current.overlayBase ?? current.guarantee;
+      try {
+        // Prefer clearing the lock (inherit series rate).
+        return await applyOverlaySave(tournamentId, base, null);
+      } catch {
+        try {
+          // Older servers reject null per-head — pin the form default instead.
+          return await applyOverlaySave(tournamentId, base, DEFAULT_OVERLAY_PER_HEAD);
+        } catch (error) {
+          console.error(error);
+          return false;
+        }
+      }
+    },
+    [account?.id, applyOverlaySave],
+  );
+
+  const unlockingOverlay = useRef(new Set<string>());
+  const unlockFailedOverlay = useRef(new Set<string>());
+  useEffect(() => {
+    if (!isAdmin || !account?.id) return;
+    for (const row of tournaments) {
+      if (
+        !shouldUnlockCopyOverlay(row)
+        || unlockingOverlay.current.has(row.id)
+        || unlockFailedOverlay.current.has(row.id)
+      ) {
+        continue;
+      }
+      unlockingOverlay.current.add(row.id);
+      void unlockCopyOverlay(row.id)
+        .then((ok) => {
+          if (!ok) unlockFailedOverlay.current.add(row.id);
+        })
+        .finally(() => {
+          unlockingOverlay.current.delete(row.id);
+        });
+    }
+  }, [account?.id, isAdmin, tournaments, unlockCopyOverlay]);
 
   const refreshAll = useCallback(async () => {
     await Promise.all([fetchTournaments(), personnel.refresh()]);
@@ -499,6 +561,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       duplicateTournament,
       deleteTournament,
       saveTournamentOverlay,
+      unlockCopyOverlay,
       savePlayedClock,
       rememberFinishForecasts,
     }),
@@ -507,6 +570,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       duplicateTournament,
       deleteTournament,
       saveTournamentOverlay,
+      unlockCopyOverlay,
       savePlayedClock,
       rememberFinishForecasts,
       fetchTournaments,
