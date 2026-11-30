@@ -1301,12 +1301,13 @@ function Editor({ tournament }: { tournament: Tournament }) {
 export function AdminTournamentEditor() {
   const { id } = useParams<{ id: string }>();
   const { tournaments, isLoading, loadError, fetchTournaments, refreshParticipants } = useTournaments();
+  const tournament = tournaments.find((t) => t.id === id);
 
   useEffect(() => {
-    if (id) void refreshParticipants(id);
-  }, [id, refreshParticipants]);
-
-  const tournament = tournaments.find((t) => t.id === id);
+    // Wait until the tournament row exists — a hard reload otherwise drops the roster
+    // when participants return before club_tournament_snapshot.
+    if (id && tournament) void refreshParticipants(id);
+  }, [id, tournament?.id, refreshParticipants]);
   if (!tournament && isLoading) {
     return (
       <div className="absolute inset-0 z-40 flex flex-col bg-[#110b09]">
