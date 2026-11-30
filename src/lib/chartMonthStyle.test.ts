@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MONTH_CHART_COLORS,
   attachMonthChartStyle,
-  monthChartColor,
   monthKeyFromDate,
   monthKeyFromIsoDay,
 } from './chartMonthStyle';
@@ -12,7 +12,7 @@ describe('chart month style', () => {
     expect(monthKeyFromDate(new Date(2026, 9, 24))).toBe('2026-10');
   });
 
-  it('keeps the same month on one fill and averages only positive columns', () => {
+  it('paints adjacent months different colours and averages only positive columns', () => {
     const rows = attachMonthChartStyle(
       [
         { monthKey: '2026-10', amount: 1000 },
@@ -22,8 +22,9 @@ describe('chart month style', () => {
       ],
       (row) => row.amount,
     );
-    expect(rows[0]?.fill).toBe(monthChartColor('2026-10'));
+    expect(rows[0]?.fill).toBe(MONTH_CHART_COLORS[0]);
     expect(rows[0]?.fill).toBe(rows[1]?.fill);
+    expect(rows[3]?.fill).toBe(MONTH_CHART_COLORS[1]);
     expect(rows[0]?.fill).not.toBe(rows[3]?.fill);
     expect(rows[0]?.monthAverage).toBe(2000);
     expect(rows[3]?.monthAverage).toBe(2000);

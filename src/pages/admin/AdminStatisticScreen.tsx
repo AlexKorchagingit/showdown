@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   Cell,
   ComposedChart,
+  Legend,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -544,7 +545,10 @@ export function AdminStatisticScreen() {
             </span>
             <ChevronRight size={14} strokeWidth={2.4} className="shrink-0" style={{ color: '#D99962' }} />
           </button>
-          <div className={period === 'month' ? 'h-60' : 'h-52'}>
+          <p className="px-3 text-[11px] leading-snug mb-2" style={{ color: '#6B6360' }}>
+            Цвет столбцов — по календарному месяцу, пунктир — среднее за этот месяц
+          </p>
+          <div className={period === 'month' ? 'h-64' : 'h-56'}>
             {stats.attendanceChart.length === 0 ? (
               <p className="text-center text-[13px] pt-16" style={{ color: '#6B6360' }}>
                 Нет турниров за период
@@ -606,8 +610,18 @@ export function AdminStatisticScreen() {
                       name === 'monthAverage' ? 'Среднее за месяц' : 'Игроки',
                     ]}
                   />
+                  <Legend
+                    verticalAlign="top"
+                    align="right"
+                    iconType="plainline"
+                    wrapperStyle={{ fontSize: 11, color: '#A39B98', paddingBottom: 4 }}
+                    formatter={(value) =>
+                      value === 'monthAverage' ? 'Среднее за месяц' : 'Игроки'
+                    }
+                  />
                   <Bar
                     dataKey="players"
+                    name="players"
                     maxBarSize={period === 'month' ? 10 : 36}
                     minPointSize={(_value, index) =>
                       period === 'all' || attendanceChart[index]?.future ? 0 : 3}
@@ -629,9 +643,11 @@ export function AdminStatisticScreen() {
                   <Line
                     type="stepAfter"
                     dataKey="monthAverage"
+                    name="monthAverage"
                     stroke="#F2D8A7"
-                    strokeWidth={2}
-                    dot={false}
+                    strokeWidth={3}
+                    strokeDasharray="7 4"
+                    dot={{ r: 3, fill: '#F2D8A7', strokeWidth: 0 }}
                     connectNulls={false}
                     isAnimationActive={false}
                   />
