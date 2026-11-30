@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { clockToMinutes, parseCommentClocks } from './playedClock';
+import {
+  clockToMinutes,
+  formatDurationMinutes,
+  parseCommentClocks,
+  tournamentPlayedMinutes,
+} from './playedClock';
 
 describe('comment clocks', () => {
   it('reads the tournament start and finish and skips dealer shifts', () => {
@@ -20,5 +25,25 @@ describe('comment clocks', () => {
   it('puts a finish after midnight on the next day', () => {
     expect(clockToMinutes('01:30', 19 * 60)).toBe(25 * 60 + 30);
     expect(clockToMinutes('23:40', 17 * 60)).toBe(23 * 60 + 40);
+  });
+});
+
+describe('tournament played length', () => {
+  it('prefers cashier clocks and spans midnight', () => {
+    expect(
+      tournamentPlayedMinutes({ playedStart: '19:00', playedEnd: '01:30' }),
+    ).toBe(6 * 60 + 30);
+    expect(
+      tournamentPlayedMinutes({
+        adminSecretComment: 'Начали в 19:10\nЗакончили в 1:30',
+      }),
+    ).toBe(6 * 60 + 20);
+  });
+
+  it('formats hours and minutes for the Statistic card', () => {
+    expect(formatDurationMinutes(0)).toBe('0 мин');
+    expect(formatDurationMinutes(40)).toBe('40 мин');
+    expect(formatDurationMinutes(5 * 60)).toBe('5 ч');
+    expect(formatDurationMinutes(5 * 60 + 20)).toBe('5 ч 20 мин');
   });
 });

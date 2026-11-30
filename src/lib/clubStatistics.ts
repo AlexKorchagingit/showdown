@@ -14,6 +14,7 @@ import { displayedTeamPlace } from './teamBattle';
 import { finalTableSize } from '../data/prizeStructure';
 import { TRANSACTION_TYPE_LABEL, type Transaction } from '../types/finance';
 import { formatTxDate } from './transactionDisplay';
+import { formatDurationMinutes, tournamentPlayedMinutes } from './playedClock';
 import type { Participant, Tournament } from '../types/tournament';
 
 export type { StatsPeriod };
@@ -54,6 +55,7 @@ export type ClubStatisticDetails = {
   addons: StatDetailList;
   visitors: StatDetailList;
   revenue: StatDetailList;
+  duration: StatDetailList;
 };
 
 export type ClubStatistics = {
@@ -83,6 +85,10 @@ export type ClubStatistics = {
   revenue: number;
   /** That revenue divided by the number of played tournaments. */
   averageRevenue: number;
+  /** Mean played length in minutes among nights with start/end clocks. */
+  averageDurationMinutes: number;
+  /** How many played tournaments contributed a start/end clock. */
+  durationSampleCount: number;
   details: ClubStatisticDetails;
 };
 
@@ -130,6 +136,7 @@ const EMPTY_DETAILS: ClubStatisticDetails = {
   addons: emptyList('Нет аддонов'),
   visitors: emptyList('Нет посетителей в выборке'),
   revenue: emptyList('Нет оплаченной выручки'),
+  duration: emptyList('Нет турниров с началом и концом в выборке'),
 };
 
 const EMPTY_STATS: ClubStatistics = {
@@ -154,6 +161,8 @@ const EMPTY_STATS: ClubStatistics = {
   uniqueVisitors: 0,
   revenue: 0,
   averageRevenue: 0,
+  averageDurationMinutes: 0,
+  durationSampleCount: 0,
   details: EMPTY_DETAILS,
 };
 
@@ -412,6 +421,18 @@ export function computeClubStatistics(
   const checkRevenue = paidCharges.reduce((sum, tx) => sum + tx.amount, 0);
   const averageCheck = paidCharges.length > 0 ? checkRevenue / paidCharges.length : 0;
 
+  const durationRows = played
+    .map((tournament) => {
+      const minutes = tournamentPlayedMinutes(tournament);
+      return minutes == null ? null : { tournament, minutes };
+    })
+    .filter((row): row is { tournament: Tournament; minutes: number } => row !== null);
+  const durationSampleCount = durationRows.length;
+  const averageDurationMinutes =
+    durationSampleCount > 0
+      ? durationRows.reduce((sum, row) => sum + row.minutes, 0) / durationSampleCount
+      : 0;
+
   const unpaidSum = ledger
     .filter((tx) => tx.status === 'unpaid')
     .reduce((sum, tx) => sum + tx.amount, 0);
@@ -568,6 +589,27 @@ export function computeClubStatistics(
       })),
       empty: EMPTY_DETAILS.revenue.empty,
     },
+    duration: {
+      summary:
+        durationSampleCount > 0
+          ? `${formatDurationMinutes(
+              durationRows.reduce((sum, row) => sum + row.minutes, 0),
+            )} ÷ ${tournamentCountLabel(durationSampleCount)} = ${formatDurationMinutes(averageDurationMinutes)}`
+          : '',
+      rows: [...durationRows]
+        .sort((a, b) => newestTournamentFirst(a.tournament, b.tournament))
+        .map(({ tournament, minutes }) => ({
+          id: tournament.id,
+          date: tournamentDate(tournament),
+          title: tournament.title,
+          note:
+            tournament.playedStart && tournament.playedEnd
+              ? `${tournament.playedStart}–${tournament.playedEnd}`
+              : undefined,
+          value: formatDurationMinutes(minutes),
+        })),
+      empty: EMPTY_DETAILS.duration.empty,
+    },
     addons: {
       summary:
         addonDenom > 0
@@ -602,6 +644,8 @@ export function computeClubStatistics(
     uniqueVisitors,
     revenue,
     averageRevenue,
+    averageDurationMinutes,
+    durationSampleCount,
     details,
   };
 }

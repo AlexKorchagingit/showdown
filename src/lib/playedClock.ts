@@ -69,3 +69,34 @@ export function formatClockMinutes(totalMinutes: number): string {
   const minute = minutes % 60;
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
+
+/** «5 ч», «5 ч 20 мин», «40 мин». */
+export function formatDurationMinutes(totalMinutes: number): string {
+  const minutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} мин`;
+  if (rest === 0) return `${hours} ч`;
+  return `${hours} ч ${rest} мин`;
+}
+
+/**
+ * Played length from cashier clocks, with a comment fallback for older nights.
+ * Overnight finishes (end before start) count as the next day.
+ */
+export function tournamentPlayedMinutes(tournament: {
+  playedStart?: string;
+  playedEnd?: string;
+  adminSecretComment?: string;
+}): number | null {
+  const fromComment = parseCommentClocks(tournament.adminSecretComment ?? '');
+  const startClock = tournament.playedStart || fromComment.start;
+  const endClock = tournament.playedEnd || fromComment.end;
+  if (!startClock || !endClock) return null;
+  const start = clockToMinutes(startClock);
+  let end = clockToMinutes(endClock);
+  if (end + 6 * 60 < start) end += 24 * 60;
+  const minutes = end - start;
+  if (minutes <= 0 || minutes > 18 * 60) return null;
+  return minutes;
+}

@@ -247,6 +247,25 @@ describe('lists behind the numbers', () => {
     expect(none.details.checks.empty).toMatch(/Нет оплат/);
   });
 
+  it('averages played length from cashier clocks', () => {
+    const short = event('short', [player('hero')], {
+      startDate: '2026-09-01',
+      playedStart: '19:00',
+      playedEnd: '23:00',
+    });
+    const long = event('long', [player('hero')], {
+      startDate: '2026-09-02',
+      playedStart: '19:00',
+      playedEnd: '01:00',
+    });
+    const noClock = event('blank', [player('hero')], { startDate: '2026-09-03' });
+    const stats = computeClubStatistics([short, long, noClock], [], club);
+    expect(stats.durationSampleCount).toBe(2);
+    expect(stats.averageDurationMinutes).toBe(5 * 60);
+    expect(stats.details.duration.rows.map((row) => row.value)).toEqual(['6 ч', '4 ч']);
+    expect(plain(stats.details.duration.summary)).toBe('10 ч ÷ 2 турнира = 5 ч');
+  });
+
   it('can return the whole ranking instead of three', () => {
     const many = event(
       'big',

@@ -32,6 +32,7 @@ import {
   type StatsPeriod,
 } from '../../lib/clubStatistics';
 import { clubRatingPlayers } from '../../lib/clubRating';
+import { formatDurationMinutes } from '../../lib/playedClock';
 
 type LeaderScope = 'season' | 'all';
 
@@ -50,6 +51,7 @@ type DetailKey =
   | 'addons'
   | 'visitors'
   | 'revenue'
+  | 'duration'
   | 'top-attendance'
   | 'top-finalists'
   | 'top-bounty';
@@ -64,6 +66,7 @@ const DETAIL_TITLE: Record<DetailKey, string> = {
   addons: 'Аддоны',
   visitors: 'Уникальные посетители',
   revenue: 'Средняя выручка',
+  duration: 'Средняя продолжительность',
   'top-attendance': 'Посещаемость игроков',
   'top-finalists': 'Финалисты',
   'top-bounty': 'Баунти-хантеры',
@@ -462,6 +465,20 @@ export function AdminStatisticScreen() {
             value={formatRub(stats.averageRevenue)}
             hint="на сыгранный турнир"
             onClick={() => setDetail('revenue')}
+          />
+          <StatCard
+            label="Средняя продолжительность"
+            value={
+              stats.durationSampleCount > 0
+                ? formatDurationMinutes(stats.averageDurationMinutes)
+                : '—'
+            }
+            hint={
+              stats.durationSampleCount > 0
+                ? `по ${stats.durationSampleCount} турн. с часами`
+                : 'нет турниров с началом и концом'
+            }
+            onClick={() => setDetail('duration')}
           />
           <StatCard
             label="Средний чек"
