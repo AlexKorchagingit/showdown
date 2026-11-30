@@ -42,6 +42,9 @@ import {
   type Transaction,
 } from '../../../types/finance';
 
+/** Same page size as the audit log «Показать ещё» control. */
+export const CASHIER_OPS_PAGE_SIZE = 40;
+
 const PERIODS: { id: FinancePeriod; label: string }[] = [
   { id: 'today', label: 'Сегодня' },
   { id: 'week', label: 'Неделя' },
@@ -94,10 +97,16 @@ export function CashierTab() {
   } = useFinance();
   const { tournaments } = useTournaments();
   const [period, setPeriod] = useState<FinancePeriod>('month');
+  const [visibleOps, setVisibleOps] = useState(CASHIER_OPS_PAGE_SIZE);
 
   useEffect(() => {
     void refreshFinance('all');
   }, [refreshFinance]);
+
+  useEffect(() => {
+    setVisibleOps(CASHIER_OPS_PAGE_SIZE);
+  }, [period]);
+
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [settlingId, setSettlingId] = useState<string | null>(null);
   const [settlingBusy, setSettlingBusy] = useState(false);
@@ -335,7 +344,7 @@ export function CashierTab() {
           </p>
         ) : (
           <div className="space-y-2">
-            {filtered.map((tx) => (
+            {filtered.slice(0, visibleOps).map((tx) => (
               <TransactionCard
                 key={tx.id}
                 tx={tx}
@@ -343,6 +352,21 @@ export function CashierTab() {
                 tournamentTitle={tournamentTitle(tx.tournamentId)}
               />
             ))}
+            {visibleOps < filtered.length ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setVisibleOps((count) =>
+                    Math.min(count + CASHIER_OPS_PAGE_SIZE, filtered.length),
+                  )
+                }
+                className="w-full mt-2 mb-2 py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
+                style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.45)' }}
+              >
+                Показать ещё{' '}
+                {Math.min(CASHIER_OPS_PAGE_SIZE, filtered.length - visibleOps)}
+              </button>
+            ) : null}
           </div>
         )}
       </div>
