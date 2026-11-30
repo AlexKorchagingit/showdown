@@ -6,6 +6,7 @@ import {
   overlayGuarantee,
   overlayPreview,
   overlaySeriesKey,
+  shouldUnlockCopyOverlay,
   seriesAverages,
 } from './overlayPlan';
 
@@ -153,6 +154,19 @@ describe('overlay plan', () => {
       { ...closed('new', 'FREEROLL CHILL OUT', 20), startDate: '2026-10-01', overlayPerHead: 100 },
     ];
     expect(lobbyOverlayFigures(open, [open, ...history])).toBeNull();
+  });
+
+  it('flags a public live copy lock for unlock', () => {
+    const locked = {
+      ...closed('open', 'FREEROLL', 0),
+      isClosed: false,
+      hidden: false,
+      overlayPerHead: 0,
+      participants: [],
+    };
+    expect(shouldUnlockCopyOverlay(locked)).toBe(true);
+    expect(shouldUnlockCopyOverlay({ ...locked, hidden: true })).toBe(false);
+    expect(shouldUnlockCopyOverlay({ ...locked, overlayPerHead: 100 })).toBe(false);
   });
 
   it('leaves a closed payout and a team battle on the stored guarantee', () => {

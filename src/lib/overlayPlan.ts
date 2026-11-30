@@ -79,6 +79,18 @@ export function overlayIsLive(tournament: Tournament): boolean {
 }
 
 /**
+ * Copies lock overlay at per-head 0 while hidden.
+ * A public live night still on that lock should unlock and inherit the series rate.
+ */
+export function shouldUnlockCopyOverlay(tournament: Tournament): boolean {
+  return (
+    tournament.overlayPerHead === 0
+    && tournament.hidden !== true
+    && overlayIsLive(tournament)
+  );
+}
+
+/**
  * This night's saved rate, otherwise the latest saved rate of the same series,
  * otherwise the form default. The base stays this night's own guarantee.
  */
