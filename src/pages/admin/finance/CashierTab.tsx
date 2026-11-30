@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronRight, Download, Ban, X } from 'lucide-react';
 import {
-  Area,
-  AreaChart,
+  Bar,
   CartesianGrid,
+  Cell,
+  ComposedChart,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,6 +30,7 @@ import {
   revenueNight,
   sameNight,
 } from '../../../lib/tournamentRevenue';
+import { attachMonthChartStyle, monthKeyFromDate } from '../../../lib/chartMonthStyle';
 import { isComplimentaryCharge } from '../../../lib/entryFee';
 import { guestSeatKey } from '../../../lib/guestPlayer';
 import { playerNickname } from '../../../lib/playerName';
@@ -145,12 +148,14 @@ export function CashierTab() {
       const night = revenueNight(tx, startByTournament);
       return night ? [night] : [];
     });
-    return nightsInFinancePeriod(period, new Date(), nights).map((day) => ({
+    const rows = nightsInFinancePeriod(period, new Date(), nights).map((day) => ({
       label: day.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }),
+      monthKey: monthKeyFromDate(day),
       amount: paid
         .filter((tx) => sameNight(revenueNight(tx, startByTournament), day))
         .reduce((sum, tx) => sum + tx.amount, 0),
     }));
+    return attachMonthChartStyle(rows, (row) => row.amount);
   }, [paid, period, startByTournament]);
 
   const sheetItems =
@@ -236,13 +241,7 @@ export function CashierTab() {
         </p>
         <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#D99962" stopOpacity={0.4} />
-                  <stop offset="100%" stopColor="#D99962" stopOpacity={0} />
-                </linearGradient>
-              </defs>
+            <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
               <XAxis
                 dataKey="label"
@@ -266,16 +265,29 @@ export function CashierTab() {
                   color: '#F2D8A7',
                   fontSize: 12,
                 }}
-                formatter={(value) => [formatRub(Number(value ?? 0)), 'Оплачено']}
+                formatter={(value, name) => [
+                  formatRub(Number(value ?? 0)),
+                  name === 'monthAverage' ? 'Среднее за месяц' : 'Оплачено',
+                ]}
               />
-              <Area
-                type="monotone"
-                dataKey="amount"
-                stroke="#D99962"
-                fill="url(#revenueFill)"
+              <Bar dataKey="amount" maxBarSize={28} radius={[4, 4, 0, 0]}>
+                {chartData.map((row) => (
+                  <Cell
+                    key={`${row.monthKey}-${row.label}`}
+                    fill={row.amount > 0 ? row.fill : 'rgba(217,153,98,0.18)'}
+                  />
+                ))}
+              </Bar>
+              <Line
+                type="stepAfter"
+                dataKey="monthAverage"
+                stroke="#F2D8A7"
                 strokeWidth={2}
+                dot={false}
+                connectNulls={false}
+                isAnimationActive={false}
               />
-            </AreaChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       </div>

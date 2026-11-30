@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import {
   Bar,
-  BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { attachMonthChartStyle } from '../../lib/chartMonthStyle';
 import { CompactHeader } from '../../components/CompactHeader';
 import { DetailSheet } from '../../components/admin/DetailSheet';
 import { MetricsLegend } from '../../components/admin/MetricsLegend';
@@ -328,6 +330,15 @@ export function AdminStatisticScreen() {
     () => computeClubStatistics(filtered, transactions, clubUsers, period),
     [filtered, transactions, clubUsers, period],
   );
+  const attendanceChart = useMemo(
+    () =>
+      attachMonthChartStyle(
+        stats.attendanceChart,
+        (row) => row.players,
+        (row) => row.future !== true,
+      ),
+    [stats.attendanceChart],
+  );
 
   const seasonMonth = new Date().getMonth();
   const seasonName = new Date().toLocaleDateString('ru-RU', { month: 'long' });
@@ -540,9 +551,9 @@ export function AdminStatisticScreen() {
               </p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  key={`${period}-${format}-${stats.attendanceChart.length}`}
-                  data={stats.attendanceChart}
+                <ComposedChart
+                  key={`${period}-${format}-${attendanceChart.length}`}
+                  data={attendanceChart}
                   barCategoryGap={period === 'month' ? 2 : 8}
                   margin={{ top: 8, right: 4, left: 0, bottom: period === 'month' ? 2 : 4 }}
                 >
@@ -553,7 +564,7 @@ export function AdminStatisticScreen() {
                     allowDuplicatedCategory={false}
                     interval={0}
                     tickFormatter={(id: string) =>
-                      stats.attendanceChart.find((row) => row.id === id)?.tick ?? id
+                      attendanceChart.find((row) => row.id === id)?.tick ?? id
                     }
                     tick={{
                       fill: '#8c8c88',
@@ -561,9 +572,9 @@ export function AdminStatisticScreen() {
                     }}
                     axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
                     tickLine={false}
-                    angle={period === 'all' && stats.attendanceChart.length > 8 ? -28 : 0}
-                    textAnchor={period === 'all' && stats.attendanceChart.length > 8 ? 'end' : 'middle'}
-                    height={period === 'all' && stats.attendanceChart.length > 8 ? 48 : 28}
+                    angle={period === 'all' && attendanceChart.length > 8 ? -28 : 0}
+                    textAnchor={period === 'all' && attendanceChart.length > 8 ? 'end' : 'middle'}
+                    height={period === 'all' && attendanceChart.length > 8 ? 48 : 28}
                   />
                   <YAxis
                     allowDecimals={false}
@@ -588,29 +599,43 @@ export function AdminStatisticScreen() {
                       if (!row?.label) return '';
                       return row.title ? `${row.label} · ${row.title}` : row.label;
                     }}
-                    formatter={(value) => [`${Number(value ?? 0)} чел.`, 'Игроки']}
+                    formatter={(value, name) => [
+                      name === 'monthAverage'
+                        ? `${Number(value ?? 0).toFixed(1).replace('.', ',')} чел.`
+                        : `${Number(value ?? 0)} чел.`,
+                      name === 'monthAverage' ? 'Среднее за месяц' : 'Игроки',
+                    ]}
                   />
                   <Bar
                     dataKey="players"
                     maxBarSize={period === 'month' ? 10 : 36}
                     minPointSize={(_value, index) =>
-                      period === 'all' || stats.attendanceChart[index]?.future ? 0 : 3}
+                      period === 'all' || attendanceChart[index]?.future ? 0 : 3}
                     radius={period === 'month' ? [2, 2, 0, 0] : [6, 6, 0, 0]}
                   >
-                    {stats.attendanceChart.map((row) => (
+                    {attendanceChart.map((row) => (
                       <Cell
                         key={row.id}
                         fill={
                           row.future
                             ? 'transparent'
                             : row.players > 0
-                              ? '#D99962'
+                              ? row.fill
                               : 'rgba(217,153,98,0.18)'
                         }
                       />
                     ))}
                   </Bar>
-                </BarChart>
+                  <Line
+                    type="stepAfter"
+                    dataKey="monthAverage"
+                    stroke="#F2D8A7"
+                    strokeWidth={2}
+                    dot={false}
+                    connectNulls={false}
+                    isAnimationActive={false}
+                  />
+                </ComposedChart>
               </ResponsiveContainer>
             )}
           </div>
