@@ -4,6 +4,7 @@ import {
   bossQuota,
   clearBossFlag,
   isBossEvent,
+  toggleBossFlag,
 } from './bossFormat';
 import type { Participant } from '../types/tournament';
 
@@ -61,5 +62,26 @@ describe('boss format', () => {
     const next = clearBossFlag(field, 'a');
     expect(next.find((player) => player.id === 'a')?.isBoss).toBe(false);
     expect(next.find((player) => player.id === 'b')?.isBoss).toBe(true);
+  });
+
+  it('toggles a boss on and off by hand within the quota', () => {
+    const field = [seat('a'), seat('b'), seat('c')];
+    const on = toggleBossFlag(field, 'a');
+    expect(on.ok).toBe(true);
+    if (!on.ok) return;
+    expect(on.participants.find((player) => player.id === 'a')?.isBoss).toBe(true);
+
+    const off = toggleBossFlag(on.participants, 'a');
+    expect(off.ok).toBe(true);
+    if (!off.ok) return;
+    expect(off.participants.find((player) => player.id === 'a')?.isBoss).toBe(false);
+
+    const full = [
+      { ...seat('a'), isBoss: true },
+      { ...seat('b'), isBoss: true },
+      seat('c'),
+    ];
+    expect(toggleBossFlag(full, 'c')).toEqual({ ok: false, reason: 'quota-full' });
+    expect(toggleBossFlag([seat('x', false)], 'x')).toEqual({ ok: false, reason: 'not-arrived' });
   });
 });

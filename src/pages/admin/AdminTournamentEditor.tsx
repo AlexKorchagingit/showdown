@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Calendar, Check, Clock, Eye, EyeOff, ImagePlus, Link2, Star, Timer, Trash2, UserPlus, Users, Wallet, X,
+  ArrowLeft, Calendar, Check, Clock, Crown, Eye, EyeOff, ImagePlus, Link2, Star, Timer, Trash2, UserPlus, Users, Wallet, X,
 } from 'lucide-react';
 import { DEFAULT_TOTAL_SEATS, type Participant, type Tournament } from '../../types/tournament';
 import { useTournaments } from '../../context/TournamentContext';
@@ -22,6 +22,7 @@ import {
   bossQuota,
   clearBossFlag,
   isBossEvent,
+  toggleBossFlag,
 } from '../../lib/bossFormat';
 import { loneArrivalCharge } from '../../lib/arrivalCharge';
 import { BlindStructurePicker } from '../../components/admin/BlindStructurePicker';
@@ -217,6 +218,7 @@ function ParticipantsEditor({
   onDistributeTeams,
   distributeNote,
   onAssignBosses,
+  onToggleBoss,
   onClearBoss,
   onStartPairing,
   onPickPartner,
@@ -243,6 +245,7 @@ function ParticipantsEditor({
   onDistributeTeams: () => void;
   distributeNote: string | null;
   onAssignBosses: () => void;
+  onToggleBoss: (id: string) => void;
   onClearBoss: (id: string) => void;
   onStartPairing: (id: string) => void;
   onPickPartner: (playerId: string, partnerId: string) => void;
@@ -309,11 +312,16 @@ function ParticipantsEditor({
               color: '#fecaca',
             }}
           >
-            Определить BOSS-ов
+            Добить BOSS-ов случайно
             <span className="ml-2 font-600 opacity-80">
               ({bosses.length}/{neededBosses}, от 2 · дальше 2 на 9)
             </span>
           </button>
+        ) : null}
+        {bossEvent ? (
+          <p className="text-[11px] font-600 leading-snug px-0.5" style={{ color: '#A39B98' }}>
+            Корона у игрока — выбрать или снять BOSS вручную
+          </p>
         ) : null}
         {teamBattle && pairingEnabled ? (
           <button
@@ -504,6 +512,41 @@ function ParticipantsEditor({
                     </p>
                   ) : null}
                 </div>
+
+                {bossEvent ? (
+                  <button
+                    type="button"
+                    onClick={() => onToggleBoss(p.id)}
+                    disabled={!arrived && p.isBoss !== true}
+                    aria-pressed={p.isBoss === true}
+                    aria-label={
+                      p.isBoss
+                        ? `Убрать ${p.nickname} из BOSS`
+                        : `Сделать ${p.nickname} BOSS`
+                    }
+                    title={
+                      arrived || p.isBoss
+                        ? p.isBoss
+                          ? 'Снять BOSS'
+                          : 'Назначить BOSS'
+                        : 'Сначала отметьте, что игрок пришёл'
+                    }
+                    className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center active:scale-95 disabled:opacity-40"
+                    style={{
+                      background:
+                        p.isBoss === true ? 'rgba(239,68,68,0.22)' : 'rgba(239,68,68,0.08)',
+                      border: `1px solid ${
+                        p.isBoss === true ? 'rgba(239,68,68,0.55)' : 'rgba(239,68,68,0.28)'
+                      }`,
+                    }}
+                  >
+                    <Crown
+                      size={14}
+                      strokeWidth={2.4}
+                      style={{ color: p.isBoss === true ? '#f87171' : '#A39B98' }}
+                    />
+                  </button>
+                ) : null}
 
                 {teamBattle && pairingEnabled ? (
                   <button
@@ -857,6 +900,19 @@ function Editor({ tournament }: { tournament: Tournament }) {
     void patch({ participants: clearBossFlag(tournament.participants, id) });
   };
 
+  const toggleBoss = (id: string) => {
+    const result = toggleBossFlag(tournament.participants, id);
+    if (!result.ok) {
+      if (result.reason === 'not-arrived') {
+        window.alert('Сначала отметьте, что игрок пришёл');
+      } else if (result.reason === 'quota-full') {
+        window.alert('Слоты BOSS заполнены. Снимите корону у другого игрока или доберите поле.');
+      }
+      return;
+    }
+    void patch({ participants: result.participants });
+  };
+
   const removeParticipant = (id: string) => {
     const player = tournament.participants.find((p) => p.id === id);
     if (!player) return;
@@ -1192,6 +1248,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
             onDistributeTeams={distributeTeams}
             distributeNote={distributeNote}
             onAssignBosses={assignBosses}
+            onToggleBoss={toggleBoss}
             onClearBoss={removeBoss}
             onStartPairing={(id) => setPairingPlayerId((current) => (current === id ? null : id))}
             onPickPartner={pickPartner}

@@ -709,15 +709,25 @@ export function AdminBlindsTimer() {
             </p>
           </div>
 
-          <div className="w-64 wide:w-80 shrink-0 flex flex-col items-end gap-4">
+          <div className="flex h-full min-h-0 w-64 shrink-0 flex-col items-end gap-2.5 wide:w-80">
             <img
               src={asset('/SD.png')}
               alt="Showdown"
-              className={`${
-                hand ? 'h-24 wide:h-28' : 'h-40 wide:h-56'
-              } w-auto object-contain opacity-90 self-end`}
+              className="h-14 w-auto shrink-0 self-end object-contain opacity-90 wide:h-16"
             />
-            <section className={`${GLASS} w-full self-end text-right space-y-4`}>
+            <section className={`${GLASS} w-full shrink-0 self-end space-y-3 text-right`}>
+              {lateRegClosed ? (
+                <p className="text-lg font-bold text-red-500">Регистрация закрыта</p>
+              ) : timeToLateRegEnd != null ? (
+                <div>
+                  <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
+                    Поздняя регистрация
+                  </p>
+                  <p className="text-xl wide:text-2xl font-black tabular-nums text-white mt-1">
+                    {formatEta(timeToLateRegEnd)}
+                  </p>
+                </div>
+              ) : null}
               {timeToNextBreak != null && (
                 <div>
                   <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
@@ -733,18 +743,6 @@ export function AdminBlindsTimer() {
                   ) : null}
                 </div>
               )}
-              {lateRegClosed ? (
-                <p className="text-lg font-bold text-red-500">Регистрация закрыта</p>
-              ) : timeToLateRegEnd != null ? (
-                <div>
-                  <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
-                    Поздняя регистрация
-                  </p>
-                  <p className="text-xl wide:text-2xl font-black tabular-nums text-white mt-1">
-                    {formatEta(timeToLateRegEnd)}
-                  </p>
-                </div>
-              ) : null}
               {timeToNextBreak == null && !lateRegClosed && timeToLateRegEnd == null && (
                 <p className="text-xl text-white/35">Тайминги не заданы</p>
               )}
@@ -760,25 +758,32 @@ export function AdminBlindsTimer() {
               ) : null}
             </section>
             {hand || (tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0) ? (
-              <section className="w-full self-end rounded-2xl border border-white/[0.05] bg-white/[0.03] px-3 pb-3 pt-3 text-center backdrop-blur-sm space-y-3">
+              <section className="flex min-h-0 w-full flex-1 flex-col self-end overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.03] px-3 pb-3 pt-3 text-center backdrop-blur-sm">
                 {tournament && isBossEvent(tournament) ? (
                   (() => {
                     const bosses = bossPlayers(tournament.participants);
                     if (bosses.length === 0) return null;
                     return (
-                      <div className="text-left">
-                        <p className="text-sm wide:text-base font-800 uppercase tracking-[0.08em] text-[#f87171]">
+                      <div className="min-h-0 flex-1 overflow-y-auto text-left">
+                        <p className="sticky top-0 bg-[#0A0908]/80 pb-1 text-sm wide:text-base font-800 uppercase tracking-[0.08em] text-[#f87171] backdrop-blur-sm">
                           BOSS · {bosses.length}
                         </p>
-                        <p className="mt-1.5 text-sm wide:text-base font-700 leading-snug text-white/90 break-words">
-                          {bosses.map((player) => player.nickname).join(' · ')}
-                        </p>
+                        <ul className="mt-1 space-y-1">
+                          {bosses.map((player) => (
+                            <li
+                              key={player.id}
+                              className="truncate text-sm wide:text-base font-700 leading-snug text-white/90"
+                            >
+                              {player.nickname}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     );
                   })()
                 ) : null}
                 {hand ? (
-                  <div>
+                  <div className={`${tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0 ? 'mt-3 shrink-0 border-t border-white/[0.06] pt-3' : ''}`}>
                     <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
                       Рука дня
                     </p>

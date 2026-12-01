@@ -61,3 +61,33 @@ export function clearBossFlag(
       : player,
   );
 }
+
+export type ToggleBossResult =
+  | { ok: true; participants: Participant[] }
+  | { ok: false; reason: 'missing' | 'not-arrived' | 'quota-full' };
+
+/**
+ * Manual pick: turn a seat into a boss or clear it.
+ * New bosses must have arrived, and the quota must still have an open slot.
+ */
+export function toggleBossFlag(
+  participants: readonly Participant[],
+  playerId: string,
+): ToggleBossResult {
+  const target = participants.find((player) => player.id === playerId);
+  if (!target) return { ok: false, reason: 'missing' };
+  if (target.isBoss === true) {
+    return { ok: true, participants: clearBossFlag(participants, playerId) };
+  }
+  if (!isArrivedPlayer(target)) return { ok: false, reason: 'not-arrived' };
+  const arrived = participants.filter(isArrivedPlayer).length;
+  const quota = bossQuota(arrived);
+  const current = bossPlayers(participants).length;
+  if (current >= quota) return { ok: false, reason: 'quota-full' };
+  return {
+    ok: true,
+    participants: participants.map((player) =>
+      player.id === playerId ? { ...player, isBoss: true } : player,
+    ),
+  };
+}
