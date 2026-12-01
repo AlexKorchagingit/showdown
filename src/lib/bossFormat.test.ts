@@ -12,14 +12,14 @@ function seat(id: string, arrived = true): Participant {
 }
 
 describe('boss format', () => {
-  it('counts one boss for every nine arrivals, and one below nine', () => {
+  it('counts two bosses for every nine arrivals, and two below nine', () => {
     expect(bossQuota(0)).toBe(0);
-    expect(bossQuota(1)).toBe(1);
-    expect(bossQuota(8)).toBe(1);
-    expect(bossQuota(9)).toBe(1);
-    expect(bossQuota(17)).toBe(1);
-    expect(bossQuota(18)).toBe(2);
-    expect(bossQuota(27)).toBe(3);
+    expect(bossQuota(1)).toBe(2);
+    expect(bossQuota(8)).toBe(2);
+    expect(bossQuota(9)).toBe(2);
+    expect(bossQuota(17)).toBe(2);
+    expect(bossQuota(18)).toBe(4);
+    expect(bossQuota(27)).toBe(6);
   });
 
   it('reads the saved boss format', () => {
@@ -37,7 +37,7 @@ describe('boss format', () => {
     const random = () => sequence[cursor++] ?? 0.5;
     const next = assignRandomBosses(field, random);
     const bosses = next.filter((player) => player.isBoss);
-    expect(bosses).toHaveLength(2);
+    expect(bosses).toHaveLength(4);
     expect(next.find((player) => player.id === 'p1')?.isBoss).toBe(true);
     expect(bosses.every((player) => player.arrived === true)).toBe(true);
   });
@@ -46,7 +46,7 @@ describe('boss format', () => {
     const field = [
       { ...seat('a'), isBoss: true },
       { ...seat('b'), isBoss: true },
-      ...Array.from({ length: 16 }, (_, index) => seat(`p${index}`)),
+      ...Array.from({ length: 7 }, (_, index) => seat(`p${index}`)),
     ];
     const next = assignRandomBosses(field, () => 0.1);
     expect(next.filter((player) => player.isBoss).map((player) => player.id)).toEqual(['a', 'b']);
