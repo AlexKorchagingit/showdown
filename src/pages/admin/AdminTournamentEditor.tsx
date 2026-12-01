@@ -670,6 +670,11 @@ function Editor({ tournament }: { tournament: Tournament }) {
     isRunning,
   });
   const entryGuard = useRef(new Set<string>());
+  /** Pending roster for BOSS taps while saves are in flight (avoids quota races). */
+  const rosterRef = useRef(tournament.participants);
+  useEffect(() => {
+    rosterRef.current = tournament.participants;
+  }, [tournament.participants]);
 
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -882,26 +887,31 @@ function Editor({ tournament }: { tournament: Tournament }) {
   };
 
   const assignBosses = () => {
-    const arrived = tournament.participants.filter(isArrivedPlayer).length;
+    const field = rosterRef.current;
+    const arrived = field.filter(isArrivedPlayer).length;
     const quota = bossQuota(arrived);
     if (quota <= 0) {
       window.alert('Отметьте пришедших игроков, чтобы выбрать BOSS-ов');
       return;
     }
-    const current = bossPlayers(tournament.participants).length;
+    const current = bossPlayers(field).length;
     if (current >= quota) {
       window.alert('Слоты BOSS уже заполнены. Уберите босса крестиком, затем нажмите снова.');
       return;
     }
-    void patch({ participants: assignRandomBosses(tournament.participants) });
+    const next = assignRandomBosses(field);
+    rosterRef.current = next;
+    void patch({ participants: next });
   };
 
   const removeBoss = (id: string) => {
-    void patch({ participants: clearBossFlag(tournament.participants, id) });
+    const next = clearBossFlag(rosterRef.current, id);
+    rosterRef.current = next;
+    void patch({ participants: next });
   };
 
   const toggleBoss = (id: string) => {
-    const result = toggleBossFlag(tournament.participants, id);
+    const result = toggleBossFlag(rosterRef.current, id);
     if (!result.ok) {
       if (result.reason === 'not-arrived') {
         window.alert('Сначала отметьте, что игрок пришёл');
@@ -910,6 +920,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
       }
       return;
     }
+    rosterRef.current = result.participants;
     void patch({ participants: result.participants });
   };
 

@@ -100,6 +100,30 @@ describe('rebaseParticipantRoster', () => {
     });
   });
 
+  it('does not let concurrent boss taps stack past the quota', () => {
+    const field = [
+      player('a', { arrived: true }),
+      player('b', { arrived: true }),
+      player('c', { arrived: true }),
+    ];
+    // First save already put A on the live list.
+    const baseline = [
+      player('a', { arrived: true, isBoss: true }),
+      player('b', { arrived: true }),
+      player('c', { arrived: true }),
+    ];
+    // Stale client still thinks nobody was a boss, then marks B and C.
+    const previous = field;
+    const next = [
+      player('a', { arrived: true }),
+      player('b', { arrived: true, isBoss: true }),
+      player('c', { arrived: true, isBoss: true }),
+    ];
+    const rebased = rebaseParticipantRoster(tournamentId, previous, next, baseline);
+    const bosses = rebased.filter((row) => row.isBoss === true).map((row) => row.id);
+    expect(bosses).toEqual(['a', 'b']);
+  });
+
   it('matches bound seats by user id even when client ids differ in shape', () => {
     expect(
       rosterSeatKey({ id: `${tournamentId}:u1`, userId: 'u1' }, tournamentId),
