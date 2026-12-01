@@ -3,13 +3,13 @@ import { eventFormatOf, type FormatSource } from './eventFormat';
 import { isArrivedPlayer } from './tournamentArrival';
 
 /**
- * One boss for every full table of nine arrived players.
- * With fewer than nine arrivals there is still one boss.
+ * Two bosses for every full table of nine arrived players.
+ * With fewer than nine arrivals there are still two bosses.
  */
 export function bossQuota(arrivedCount: number): number {
   const n = Math.max(0, Math.trunc(arrivedCount));
   if (n <= 0) return 0;
-  return Math.max(1, Math.floor(n / 9));
+  return Math.max(2, Math.floor(n / 9) * 2);
 }
 
 export function isBossEvent(tournament: FormatSource | null | undefined): boolean {

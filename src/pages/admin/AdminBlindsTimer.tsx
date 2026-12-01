@@ -60,7 +60,6 @@ import { isTeamBattleEvent, teamPrizeAtPlace } from '../../lib/teamBattle';
 import { timerStageFor, timerStageTransform } from '../../lib/timerStage';
 import { visibleHand } from '../../lib/pokerCards';
 import { HandOfDayCards, HandOfDayPicker } from '../../components/HandOfDay';
-import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { bossPlayers, isBossEvent } from '../../lib/bossFormat';
 import { useLocalTournamentTimer } from '../../hooks/useLocalTournamentTimer';
 
@@ -767,25 +766,13 @@ export function AdminBlindsTimer() {
                     const bosses = bossPlayers(tournament.participants);
                     if (bosses.length === 0) return null;
                     return (
-                      <div>
-                        <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-[#f87171]">
-                          BOSS
+                      <div className="text-left">
+                        <p className="text-sm wide:text-base font-800 uppercase tracking-[0.08em] text-[#f87171]">
+                          BOSS · {bosses.length}
                         </p>
-                        <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                          {bosses.map((player) => (
-                            <div key={player.id} className="flex flex-col items-center gap-1 min-w-[72px]">
-                              <div
-                                className="rounded-full p-[2px]"
-                                style={{ outline: '2px solid #ef4444', outlineOffset: '1px' }}
-                              >
-                                <PlayerAvatar playerId={player.id} nickname={player.nickname} size="md" />
-                              </div>
-                              <p className="max-w-[88px] truncate text-sm font-700 text-white">
-                                {player.nickname}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
+                        <p className="mt-1.5 text-sm wide:text-base font-700 leading-snug text-white/90 break-words">
+                          {bosses.map((player) => player.nickname).join(' · ')}
+                        </p>
                       </div>
                     );
                   })()
