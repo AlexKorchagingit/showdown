@@ -1,4 +1,6 @@
 import type { Participant } from '../types/tournament';
+import { bossQuota } from './bossFormat';
+import { isArrivedPlayer } from './tournamentArrival';
 import { sanitizeParticipantUserId, unwrapParticipantSeatKey } from './supabaseMap';
 
 /** Stable identity for a seat across `users.id` vs `guest-…` vs prefixed PKs. */
@@ -119,7 +121,59 @@ export function rebaseParticipantRoster(
     return !prevKeys.has(key) && !keptKeys.has(key);
   });
 
-  return [...merged, ...added];
+  const combined = [...merged, ...added];
+  return clampBossFlagsToQuota(tournamentId, previous, next, combined);
+}
+
+/**
+ * Concurrent lobby crown taps rebase each `isBoss` flip onto the live list.
+ * Without a cap those flips stack past the 2-per-9 quota. Drop the newest
+ * grants first until the field fits.
+ */
+function clampBossFlagsToQuota(
+  tournamentId: string,
+  previous: readonly Participant[],
+  next: readonly Participant[],
+  rows: Participant[],
+): Participant[] {
+  const quota = bossQuota(rows.filter(isArrivedPlayer).length);
+  let bossCount = rows.filter((player) => player.isBoss === true).length;
+  if (bossCount <= quota) return rows;
+
+  const prevByKey = indexByKey(previous, tournamentId);
+  const nextByKey = indexByKey(next, tournamentId);
+  const drop = new Set<string>();
+  const newlyGranted = [...nextByKey.entries()]
+    .filter(([key, edited]) => {
+      const prior = prevByKey.get(key);
+      return edited.isBoss === true && prior?.isBoss !== true;
+    })
+    .map(([key]) => key)
+    .reverse();
+
+  for (const key of newlyGranted) {
+    if (bossCount <= quota) break;
+    drop.add(key);
+    bossCount -= 1;
+  }
+
+  if (bossCount > quota) {
+    for (let i = rows.length - 1; i >= 0; i -= 1) {
+      if (bossCount <= quota) break;
+      const player = rows[i]!;
+      if (player.isBoss !== true) continue;
+      const key = rosterSeatKey(player, tournamentId);
+      if (drop.has(key)) continue;
+      drop.add(key);
+      bossCount -= 1;
+    }
+  }
+
+  if (drop.size === 0) return rows;
+  return rows.map((player) => {
+    const key = rosterSeatKey(player, tournamentId);
+    return drop.has(key) && player.isBoss === true ? { ...player, isBoss: false } : player;
+  });
 }
 
 export function findRosterSeat(
