@@ -162,19 +162,21 @@ function seatKeys(player: Participant): string[] {
 }
 
 /**
- * People still in the tournament who have a cashier chip badge.
+ * People still in the tournament who have a cashier entry badge.
  * A green lobby tick without «Вход» or «Билет» is not a stack yet.
+ * Rebuy/addon-only plates do not add a head to the divisor: that would pull
+ * the average under the starting stack when the seat never bought in.
  * When the badges cannot be matched to seats, never divide by more people
  * than the cashier actually charged.
  */
 function stackPlayerCount(
   participants: Participant[],
-  chipUserIds: Set<string>,
+  entryUserIds: Set<string>,
   entryCount: number,
 ): number {
   const still = cashierStillPlaying(participants);
-  if (chipUserIds.size === 0) return still.length;
-  const matched = still.filter((player) => seatKeys(player).some((key) => chipUserIds.has(key))).length;
+  if (entryUserIds.size === 0) return still.length;
+  const matched = still.filter((player) => seatKeys(player).some((key) => entryUserIds.has(key))).length;
   if (matched > 0) return matched;
   return Math.min(still.length, Math.max(entryCount, 0));
 }
@@ -222,6 +224,8 @@ export type TimerChipTotals = {
   /** Set when the rebuy stack is «тройной стартовый стек» and similar. */
   rebuyStackMultiplier: number | null;
   addonStack: number;
+  /** Seats that received the early +50% starting stack. */
+  earlyBoosts: number;
   totalChips: number;
   avgStack: number;
 };
@@ -241,6 +245,7 @@ const EMPTY_TOTALS: TimerChipTotals = {
   rebuyStack: 0,
   rebuyStackMultiplier: null,
   addonStack: 0,
+  earlyBoosts: 0,
   totalChips: 0,
   avgStack: 0,
 };
@@ -273,14 +278,10 @@ export function timerChipTotals(
   // A freeroll charges nobody, so the checked-in field is the only entry count.
   const entriesFromSeats = entryBadges.length === 0;
   const entries = entriesFromSeats ? seats : entryBadges.length;
-  const chipUserIds = new Set(
-    ledger
-      .filter((tx) => tx.type === 'buy-in' || tx.type === 'ticket' || tx.type === 'rebuy' || tx.type === 'addon')
-      .flatMap((tx) => identityKeys(tx.userId)),
-  );
+  const entryUserIds = new Set(entryBadges.flatMap((tx) => identityKeys(tx.userId)));
   const stackPlayers = entriesFromSeats
     ? active
-    : stackPlayerCount(tournament.participants, chipUserIds, entries);
+    : stackPlayerCount(tournament.participants, entryUserIds, entries);
 
   const limit = rebuyLimit(tournament);
   const rebuys = countWithinLimit(rebuyBadges, limit);
@@ -295,11 +296,18 @@ export function timerChipTotals(
   const rebuyStack = declaredRebuy ?? startingStack * (rebuyMultiplier ?? 1);
   const addonStack = draft.addon ?? declaredStack(sources, ADDON_WORD, startingStack) ?? startingStack;
 
+  const field = cashierPlayers(tournament.participants);
+  const earlyBoosts = entriesFromSeats
+    ? field.filter((player) => player.stackBoost === true).length
+    : field.filter(
+        (player) =>
+          player.stackBoost === true &&
+          seatKeys(player).some((key) => entryUserIds.has(key)),
+      ).length;
+  const earlyBoostChips = Math.round(startingStack * 0.5) * earlyBoosts;
+
   const totalChips =
-    startingStack * entries +
-    Math.round(startingStack * 0.5) * cashierPlayers(tournament.participants).filter((player) => player.stackBoost).length +
-    rebuyStack * rebuys +
-    addonStack * addons;
+    startingStack * entries + earlyBoostChips + rebuyStack * rebuys + addonStack * addons;
 
   return {
     entries,
@@ -316,6 +324,7 @@ export function timerChipTotals(
     rebuyStack,
     rebuyStackMultiplier: rebuyMultiplier,
     addonStack,
+    earlyBoosts,
     totalChips,
     avgStack: stackPlayers > 0 ? Math.round(totalChips / stackPlayers) : 0,
   };

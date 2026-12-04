@@ -213,6 +213,7 @@ function ParticipantsEditor({
   onAddGuestNick,
   onToggleArrived,
   onToggleStackBoost,
+  onBoostAllArrived,
   onBindGuest,
   onRemove,
   onDistributeTeams,
@@ -240,6 +241,7 @@ function ParticipantsEditor({
   onAddGuestNick: (nickname: string) => void;
   onToggleArrived: (id: string) => void;
   onToggleStackBoost: (id: string) => void;
+  onBoostAllArrived: () => void;
   onBindGuest: (id: string) => void;
   onRemove: (id: string) => void;
   onDistributeTeams: () => void;
@@ -354,9 +356,25 @@ function ParticipantsEditor({
         <h3 className={SECTION_TITLE} style={{ color: '#F2D8A7' }}>
           Участники ({participants.length}/{totalSeats})
         </h3>
-        <p className="mt-1 text-[11px] font-600 leading-snug" style={{ color: '#8ED0C4' }}>
-          Слайдер справа от галки — +50% к стартовому стеку
-        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <p className="text-[11px] font-600 leading-snug" style={{ color: '#8ED0C4' }}>
+            Галка «пришёл» сразу даёт +50% к стартовому стеку; слайдер справа снимает или возвращает
+          </p>
+          {arrivedCount > 0 ? (
+            <button
+              type="button"
+              onClick={onBoostAllArrived}
+              className="shrink-0 rounded-lg px-2.5 py-1 text-[10px] font-800 uppercase tracking-[0.06em] active:scale-95"
+              style={{
+                background: 'rgba(217,153,98,0.16)',
+                border: '1px solid rgba(217,153,98,0.4)',
+                color: '#D99962',
+              }}
+            >
+              Всем +50%
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {isFinalDrawEvent({ id: tournamentId }) ? (
@@ -867,13 +885,26 @@ function Editor({ tournament }: { tournament: Tournament }) {
       window.alert('Нельзя снять отметку: игрок уже выбыл в кассе');
       return;
     }
-    const toggled = tournament.participants.map((p) => (p.id === id ? { ...p, arrived: !arrived } : p));
+    const toggled = tournament.participants.map((p) => {
+      if (p.id !== id) return p;
+      // On-time check-in gets the early +50% stack; clearing arrival drops it.
+      return arrived
+        ? { ...p, arrived: false, stackBoost: false }
+        : { ...p, arrived: true, stackBoost: true };
+    });
     const next = arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled;
     void patch({
       participants: alignBustOutPlaces(next, tournament),
     });
     if (arrived) dropLoneArrivalEntry(player.userId ?? player.id, 'Снята отметка «пришёл»');
     else ensureArrivalEntry(player.userId ?? player.id);
+  };
+
+  const boostAllArrived = () => {
+    const next = tournament.participants.map((player) =>
+      isArrivedPlayer(player) ? { ...player, stackBoost: true } : player,
+    );
+    void patch({ participants: next });
   };
 
   const toggleStackBoost = (id: string) => {
@@ -1251,6 +1282,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
             onAddGuestNick={addGuestByNickname}
             onToggleArrived={toggleArrived}
             onToggleStackBoost={toggleStackBoost}
+            onBoostAllArrived={boostAllArrived}
             onBindGuest={(id) => {
               setLinkingId(id);
               setAddOpen(true);
