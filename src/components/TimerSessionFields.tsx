@@ -20,6 +20,11 @@ function chips(value: number): string {
 /** Spells out the average stack the way the club counts it on paper. */
 function formula(totals: TimerChipTotals): string {
   const parts = [`${chips(totals.startingStack)} × ${totals.entries} входов`];
+  if (totals.earlyBoosts > 0) {
+    parts.push(
+      `${chips(Math.round(totals.startingStack * 0.5))} × ${totals.earlyBoosts} ранних +50%`,
+    );
+  }
   if (totals.rebuys > 0) parts.push(`${chips(totals.rebuyStack)} × ${totals.rebuys} ребаев`);
   if (totals.addons > 0) parts.push(`${chips(totals.addonStack)} × ${totals.addons} аддонов`);
   return `(${parts.join(' + ')}) ÷ ${totals.stackPlayers} в игре`;

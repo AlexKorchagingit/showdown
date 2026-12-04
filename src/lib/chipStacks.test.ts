@@ -277,8 +277,41 @@ describe('timer totals from the tournament cashier', () => {
       structure([level()]),
       badges('buy-in', 4),
     );
+    expect(totals.earlyBoosts).toBe(2);
     expect(totals.totalChips).toBe(30000 * 4 + 15000 * 2);
     expect(totals.avgStack).toBe(37500);
+  });
+
+  it('does not let a rebuy-only seat pull the average under the starting stack', () => {
+    const players = field(8, 8);
+    const totals = timerChipTotals(
+      tournament(players, {
+        rosterLoaded: true,
+        features: ['Стартовый стек: 45 000'],
+        stackSize: 30000,
+      }),
+      structure([level()]),
+      [...badges('buy-in', 7), charge('orphan-rebuy', 'rebuy', { userId: 'p8' })],
+    );
+    expect(totals).toMatchObject({
+      entries: 7,
+      stackPlayers: 7,
+      rebuys: 1,
+      startingStack: 45000,
+    });
+    expect(totals.totalChips).toBe(45000 * 7 + 45000);
+    expect(totals.avgStack).toBe(51429);
+  });
+
+  it('reaches the full early stack when every entry has the +50% switch', () => {
+    const players = field(8, 8).map((player) => ({ ...player, stackBoost: true }));
+    const totals = timerChipTotals(
+      tournament(players, { rosterLoaded: true, stackSize: 30000 }),
+      structure([level()]),
+      badges('buy-in', 8),
+    );
+    expect(totals.earlyBoosts).toBe(8);
+    expect(totals.avgStack).toBe(45000);
   });
 
   it('FREEZEOUT: a cancelled entry leaves no chips behind', () => {

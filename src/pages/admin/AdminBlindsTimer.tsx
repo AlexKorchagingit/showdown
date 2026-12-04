@@ -523,7 +523,7 @@ export function AdminBlindsTimer() {
                                   awarded ? '' : 'text-[#D99962]'
                                 }`}
                               >
-                                {shownPoints.toLocaleString('ru-RU')}
+                                {shownPoints.toLocaleString('ru-RU')} очков
                               </span>
                             </div>
                           );
