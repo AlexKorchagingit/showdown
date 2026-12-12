@@ -43,7 +43,7 @@ export interface Participant {
   /** When this seat was created. Signup order for the lobby waitlist. */
   joinedAt?: string;
   /**
-   * Random table box 1–27 on FINAL OF SEPTEMBER (17 Oct 2026).
+   * Random table box 1–27 on final-format nights (3 tables × 9).
    * Assigned on the server when an admin marks the player arrived.
    */
   drawBox?: number;
@@ -124,8 +124,8 @@ export interface Tournament {
   isClosed: boolean;
   /** Knockout / bounty format: extra rating for knockouts on close. */
   isBounty?: boolean;
-  /** Admin choice: regular, knockout, freeroll, team or boss. Older nights leave this empty. */
-  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team' | 'boss';
+  /** Admin choice: regular, knockout, freeroll, team, boss or final. Older nights leave this empty. */
+  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team' | 'boss' | 'final';
   /** Hidden by an admin: players do not see it in the Tournaments tab. */
   hidden?: boolean;
   /** True after finishing places / rating awards have been submitted. */

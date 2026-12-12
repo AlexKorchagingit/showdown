@@ -1,4 +1,4 @@
-export const EVENT_FORMATS = ['regular', 'knockout', 'freeroll', 'team', 'boss'] as const;
+export const EVENT_FORMATS = ['regular', 'knockout', 'freeroll', 'team', 'boss', 'final'] as const;
 
 export type EventFormat = (typeof EVENT_FORMATS)[number];
 
@@ -8,6 +8,7 @@ export const EVENT_FORMAT_LABEL: Record<EventFormat, string> = {
   freeroll: 'Freeroll',
   team: 'Team Battle',
   boss: 'BOSS',
+  final: 'Финал',
 };
 
 export function isEventFormat(value: unknown): value is EventFormat {
@@ -16,7 +17,8 @@ export function isEventFormat(value: unknown): value is EventFormat {
     value === 'knockout' ||
     value === 'freeroll' ||
     value === 'team' ||
-    value === 'boss'
+    value === 'boss' ||
+    value === 'final'
   );
 }
 
@@ -34,10 +36,16 @@ export function eventFormatOf(tournament: FormatSource | null | undefined): Even
   const text = `${tournament.title ?? ''} ${tournament.blindStructure ?? ''}`;
   if (/team battle/i.test(text)) return 'team';
   if (/boss/i.test(text)) return 'boss';
+  if (/final\s+of/i.test(text)) return 'final';
   if (tournament.isBounty === true) return 'knockout';
   if (/freeroll/i.test(text)) return 'freeroll';
   if (/bounty/i.test(text)) return 'knockout';
   return 'regular';
+}
+
+/** Monthly final: random seats on three tables of nine. */
+export function isFinalFormat(tournament: FormatSource | null | undefined): boolean {
+  return eventFormatOf(tournament) === 'final';
 }
 
 /** Boss nights can still pay knockouts when the bounty flag / title says so. */

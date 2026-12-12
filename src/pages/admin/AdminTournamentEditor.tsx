@@ -203,6 +203,7 @@ function ParticipantsEditor({
   tournamentId,
   teamBattle,
   bossEvent,
+  finalDraw,
   pairingEnabled,
   pairingPlayerId,
   addOpen,
@@ -231,6 +232,7 @@ function ParticipantsEditor({
   tournamentId: string;
   teamBattle: boolean;
   bossEvent: boolean;
+  finalDraw: boolean;
   pairingEnabled: boolean;
   pairingPlayerId: string | null;
   addOpen: boolean;
@@ -358,7 +360,7 @@ function ParticipantsEditor({
         </h3>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <p className="text-[11px] font-600 leading-snug" style={{ color: '#8ED0C4' }}>
-            Галка «пришёл» сразу даёт +50% к стартовому стеку; слайдер справа снимает или возвращает
+            Слайдер справа от галки — +50% к стартовому стеку
           </p>
           {arrivedCount > 0 ? (
             <button
@@ -377,9 +379,9 @@ function ParticipantsEditor({
         </div>
       </div>
 
-      {isFinalDrawEvent({ id: tournamentId }) ? (
+      {finalDraw ? (
         <div className="px-5 pb-4">
-          <FinalDrawBoard tournamentId={tournamentId} players={participants} />
+          <FinalDrawBoard players={participants} />
         </div>
       ) : null}
 
@@ -516,7 +518,7 @@ function ParticipantsEditor({
                       В очереди
                     </p>
                   ) : null}
-                  <FinalDrawNickLine tournamentId={tournamentId} box={p.drawBox} />
+                  <FinalDrawNickLine enabled={finalDraw} box={p.drawBox} />
                   {email ? (
                     <p className="text-[11px] text-white/80 truncate">{email}</p>
                   ) : unboundGuest ? (
@@ -885,13 +887,9 @@ function Editor({ tournament }: { tournament: Tournament }) {
       window.alert('Нельзя снять отметку: игрок уже выбыл в кассе');
       return;
     }
-    const toggled = tournament.participants.map((p) => {
-      if (p.id !== id) return p;
-      // On-time check-in gets the early +50% stack; clearing arrival drops it.
-      return arrived
-        ? { ...p, arrived: false, stackBoost: false }
-        : { ...p, arrived: true, stackBoost: true };
-    });
+    const toggled = tournament.participants.map((p) =>
+      p.id === id ? { ...p, arrived: !arrived } : p,
+    );
     const next = arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled;
     void patch({
       participants: alignBustOutPlaces(next, tournament),
@@ -1266,6 +1264,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
             tournamentId={tournament.id}
             teamBattle={teamBattle}
             bossEvent={isBossEvent(tournament)}
+            finalDraw={isFinalDrawEvent(tournament)}
             pairingEnabled={!isFinished}
             pairingPlayerId={pairingPlayerId}
             addOpen={addOpen}
