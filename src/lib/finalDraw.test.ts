@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { participantFromRow } from './supabaseMap';
+import { participantFromRow, participantToRow } from './supabaseMap';
 import {
   FINAL_DRAW_BOXES,
   FINAL_DRAW_EVENT_ID,
   FINAL_DRAW_EVENT_IDS,
   FINAL_DRAW_SEATS_PER_TABLE,
   FINAL_DRAW_TABLES,
+  assignOpenFinalDrawBoxes,
   drawBoxFromRow,
   finalDrawBox,
   finalDrawLabel,
@@ -86,5 +87,46 @@ describe('final draw seats', () => {
       draw_box: 10,
     });
     expect(player.drawBox).toBe(10);
+  });
+
+  it('keeps a seat in the comment when the draw column is empty', () => {
+    const row = participantToRow('t', {
+      id: 'user',
+      nickname: 'Аня',
+      rating: 0,
+      comment: 'касса',
+      arrived: true,
+      drawBox: 12,
+    });
+    expect(row.comment).toBe('касса ⟦s:12⟧');
+    const player = participantFromRow({
+      id: 't:user',
+      tournament_id: 't',
+      user_id: 'user',
+      nickname: 'Аня',
+      rating: 0,
+      place: null,
+      knockouts: 0,
+      rubies_awarded: null,
+      comment: row.comment,
+      arrived: true,
+      draw_box: null,
+    });
+    expect(player.drawBox).toBe(12);
+    expect(player.comment).toBe('касса');
+  });
+
+  it('fills only arrived players who have no seat', () => {
+    const next = assignOpenFinalDrawBoxes([
+      { id: 'a', arrived: true, drawBox: 1 },
+      { id: 'b', arrived: true },
+      { id: 'c', arrived: false },
+    ], () => 0);
+    expect(next?.find((player) => player.id === 'a')?.drawBox).toBe(1);
+    const filled = next?.find((player) => player.id === 'b')?.drawBox;
+    expect(filled).toBeGreaterThan(1);
+    expect(filled).toBeLessThanOrEqual(27);
+    expect(next?.find((player) => player.id === 'c')?.drawBox).toBeUndefined();
+    expect(assignOpenFinalDrawBoxes([{ id: 'a', arrived: true, drawBox: 1 }])).toBeNull();
   });
 });

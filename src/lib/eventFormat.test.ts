@@ -23,4 +23,21 @@ describe('event format', () => {
   it('keeps an explicit final choice', () => {
     expect(eventFormatOf({ title: 'DEEPSTACK', eventFormat: 'final' })).toBe('final');
   });
+
+  it('treats the saved final mark as the final format without a database enum', () => {
+    expect(eventFormatOf({
+      title: 'FINAL OF NOVEMBER',
+      eventFormat: 'regular',
+    })).toBe('regular');
+    expect(eventFormatOf({
+      title: 'FINAL OF NOVEMBER',
+      eventFormat: 'regular',
+      features: ['[[final]]'],
+    })).toBe('final');
+    expect(eventFormatOf({
+      title: 'FRIDAY',
+      eventFormat: 'boss',
+      features: ['[[final]]'],
+    })).toBe('boss');
+  });
 });

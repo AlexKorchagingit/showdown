@@ -22,16 +22,43 @@ export function isEventFormat(value: unknown): value is EventFormat {
   );
 }
 
+/**
+ * The live database still rejects event_format = 'final' until the migration runs.
+ * This bullet is a normal feature string the server already accepts.
+ */
+export const FINAL_FORMAT_FEATURE = '[[final]]';
+
+export function hasFinalFormatFeature(features: readonly string[] | null | undefined): boolean {
+  return Boolean(features?.includes(FINAL_FORMAT_FEATURE));
+}
+
+export function withFinalFormatFeature(features: readonly string[]): string[] {
+  return hasFinalFormatFeature(features) ? [...features] : [...features, FINAL_FORMAT_FEATURE];
+}
+
+export function withoutFinalFormatFeature(features: readonly string[]): string[] {
+  return features.filter((line) => line !== FINAL_FORMAT_FEATURE);
+}
+
 export type FormatSource = {
   eventFormat?: string | null;
   isBounty?: boolean;
   title?: string;
   blindStructure?: string;
+  features?: readonly string[] | null;
 };
 
 /** Saved choice wins. Older nights are read from the bounty flag and the title. */
 export function eventFormatOf(tournament: FormatSource | null | undefined): EventFormat {
   if (!tournament) return 'regular';
+  if (
+    isEventFormat(tournament.eventFormat) &&
+    tournament.eventFormat !== 'regular' &&
+    tournament.eventFormat !== 'final'
+  ) {
+    return tournament.eventFormat;
+  }
+  if (hasFinalFormatFeature(tournament.features) || tournament.eventFormat === 'final') return 'final';
   if (isEventFormat(tournament.eventFormat)) return tournament.eventFormat;
   const text = `${tournament.title ?? ''} ${tournament.blindStructure ?? ''}`;
   if (/team battle/i.test(text)) return 'team';

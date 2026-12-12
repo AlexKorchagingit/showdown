@@ -37,7 +37,7 @@ import { publicStackFeatureLines } from '../lib/chipStacks';
 import { TOURNAMENT_ART_FADE } from '../lib/tournamentArt';
 import { TournamentArtImage } from '../components/TournamentArtImage';
 import { formatTxDateTime } from '../lib/transactionDisplay';
-import { isFinalDrawEvent } from '../lib/finalDraw';
+import { isFinalDrawEvent, withShuffledFinalDraw } from '../lib/finalDraw';
 import { reshuffleFinalDraw } from '../lib/finalDrawApi';
 import { FinalDrawBoard, FinalDrawNickLine } from '../components/FinalDrawSeats';
 import { useBlinds } from '../context/BlindsContext';
@@ -195,7 +195,7 @@ function formatDealerHours(hours: number, minutes = 0): string {
 
 export function TournamentDetailPage({ tournament, onBack }: Props) {
   const navigate = useNavigate();
-  const { isRegistered, toggleRegistration, tournaments, refreshParticipants } = useTournaments();
+  const { isRegistered, toggleRegistration, tournaments, refreshParticipants, updateTournament } = useTournaments();
   const { getDealerHours } = useFinance();
   const { isAdmin, clubUsers } = useUser();
   const { structures } = useBlinds();
@@ -471,12 +471,19 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                 onShuffle={() => {
                   if (drawShuffling) return;
                   setDrawShuffling(true);
-                  void reshuffleFinalDraw(live.id)
-                    .then(() => refreshParticipants(live.id))
-                    .catch((error: unknown) => {
-                      window.alert(error instanceof Error ? error.message : 'Не удалось перемешать рассадку');
-                    })
-                    .finally(() => setDrawShuffling(false));
+                  void (async () => {
+                    try {
+                      await reshuffleFinalDraw(live.id);
+                      await refreshParticipants(live.id);
+                    } catch {
+                      const ok = await updateTournament(live.id, {
+                        participants: withShuffledFinalDraw(live.participants),
+                      });
+                      if (!ok) window.alert('Не удалось перемешать рассадку');
+                    } finally {
+                      setDrawShuffling(false);
+                    }
+                  })();
                 }}
               />
             ) : null}
