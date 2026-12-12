@@ -8,12 +8,15 @@ import {
   FINAL_DRAW_TABLES,
   assignOpenFinalDrawBoxes,
   drawBoxFromRow,
+  finalDrawBoxLimit,
+  finalDrawTableCount,
   finalDrawBox,
   finalDrawLabel,
   finalDrawNames,
   finalDrawSeat,
   isFinalDrawEvent,
   shuffleFinalDrawBoxes,
+  withShuffledFinalDraw,
 } from './finalDraw';
 
 describe('final draw seats', () => {
@@ -57,6 +60,26 @@ describe('final draw seats', () => {
     expect(drawBoxFromRow(1.5)).toBeUndefined();
   });
 
+  it('uses one table for 9, two for 18, and three after that', () => {
+    expect(finalDrawTableCount(0)).toBe(1);
+    expect(finalDrawTableCount(9)).toBe(1);
+    expect(finalDrawTableCount(10)).toBe(2);
+    expect(finalDrawTableCount(18)).toBe(2);
+    expect(finalDrawTableCount(19)).toBe(3);
+    const nine = Array.from({ length: 9 }, (_, index) => ({ id: String(index), arrived: true }));
+    const ten = Array.from({ length: 10 }, (_, index) => ({ id: String(index), arrived: true }));
+    const eighteen = Array.from({ length: 18 }, (_, index) => ({ id: String(index), arrived: true }));
+    const nineteen = Array.from({ length: 19 }, (_, index) => ({ id: String(index), arrived: true }));
+    expect(finalDrawBoxLimit(nine)).toBe(9);
+    expect(finalDrawBoxLimit(ten)).toBe(18);
+    expect(finalDrawBoxLimit(eighteen)).toBe(18);
+    expect(finalDrawBoxLimit(nineteen)).toBe(27);
+    for (const box of shuffleFinalDrawBoxes(nine, () => 0).values()) expect(box).toBeLessThanOrEqual(9);
+    for (const box of shuffleFinalDrawBoxes(ten, () => 0).values()) expect(box).toBeLessThanOrEqual(18);
+    for (const box of shuffleFinalDrawBoxes(eighteen, () => 0).values()) expect(box).toBeLessThanOrEqual(18);
+    expect(shuffleFinalDrawBoxes(nineteen, () => 0).size).toBe(19);
+  });
+
   it('reshuffles only players who are still in and leaves busted seats alone', () => {
     const players = [
       { id: 'a', arrived: true },
@@ -70,6 +93,10 @@ describe('final draw seats', () => {
     expect(boxes.get('a')).not.toBe(1);
     expect(boxes.get('d')).not.toBe(1);
     expect(new Set(boxes.values()).size).toBe(2);
+    expect([...boxes.values()].every((box) => box <= 9)).toBe(true);
+    const again = withShuffledFinalDraw(players, () => 0.1);
+    expect(again.find((player) => player.id === 'b')?.drawBox).toBe(1);
+    expect(again.find((player) => player.id === 'c')?.drawBox).toBeUndefined();
   });
 
   it('reads the server box and treats a new box as a roster change', () => {

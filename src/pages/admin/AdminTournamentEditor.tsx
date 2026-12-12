@@ -56,7 +56,7 @@ import {
 } from '../../lib/guestPlayer';
 import { participantRowId, sanitizeParticipantUserId, type MappedUser } from '../../lib/supabaseMap';
 import { isSquadScoreEvent } from '../../lib/squadScores';
-import { assignOpenFinalDrawBoxes, isFinalDrawEvent, withShuffledFinalDraw } from '../../lib/finalDraw';
+import { isFinalDrawEvent, withShuffledFinalDraw } from '../../lib/finalDraw';
 import { FinalDrawBoard, FinalDrawNickLine } from '../../components/FinalDrawSeats';
 import { saveSquadScores } from '../../lib/squadScoresApi';
 import { SquadScoreBoard } from '../../components/SquadScoreBoard';
@@ -723,7 +723,6 @@ function Editor({ tournament }: { tournament: Tournament }) {
   const [distributeNote, setDistributeNote] = useState<string | null>(null);
   const [squadSaving, setSquadSaving] = useState(false);
   const [drawShuffling, setDrawShuffling] = useState(false);
-  const seatingSave = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isFinished = hasFinished(tournament);
@@ -760,16 +759,6 @@ function Editor({ tournament }: { tournament: Tournament }) {
   }, [photoPreview]);
 
   const patch = (p: Partial<Tournament>) => updateTournament(tournament.id, p);
-
-  useEffect(() => {
-    if (!isFinalDrawEvent(tournament) || isFinished || seatingSave.current) return;
-    const seated = assignOpenFinalDrawBoxes(tournament.participants);
-    if (!seated) return;
-    seatingSave.current = true;
-    void patch({ participants: alignBustOutPlaces(seated, tournament) }).finally(() => {
-      seatingSave.current = false;
-    });
-  }, [tournament]);
 
   const shuffleDraw = () => {
     if (drawShuffling || !isFinalDrawEvent(tournament)) return;
@@ -926,10 +915,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
       if (p.id !== id) return p;
       return arrived ? { ...p, arrived: false, drawBox: undefined } : { ...p, arrived: true };
     });
-    const seated = !arrived && isFinalDrawEvent(tournament)
-      ? (assignOpenFinalDrawBoxes(toggled) ?? toggled)
-      : toggled;
-    const next = arrived ? setTeamPartner(seated, id, null, tournament.id) : seated;
+    const next = arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled;
     void patch({
       participants: alignBustOutPlaces(next, tournament),
     });

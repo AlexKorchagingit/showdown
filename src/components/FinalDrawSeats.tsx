@@ -1,10 +1,12 @@
 import type { Participant } from '../types/tournament';
 import {
   FINAL_DRAW_SEATS_PER_TABLE,
-  FINAL_DRAW_TABLES,
   finalDrawBox,
+  finalDrawBoxLimit,
   finalDrawLabel,
   finalDrawNames,
+  finalDrawTablesLabel,
+  isStillInFinalDraw,
 } from '../lib/finalDraw';
 
 export function FinalDrawNickLine({
@@ -36,7 +38,12 @@ export function FinalDrawBoard({
   onShuffle?: () => void;
 }) {
   const names = finalDrawNames(players);
-  const drawn = names.size;
+  const tables = finalDrawBoxLimit(players) / FINAL_DRAW_SEATS_PER_TABLE;
+  const stillIn = players.filter((player) => isStillInFinalDraw(player)).length;
+  const seatedStill = players.filter(
+    (player) => isStillInFinalDraw(player) && finalDrawLabel(player.drawBox) !== '',
+  ).length;
+  const waiting = stillIn > 0 && seatedStill === 0;
 
   return (
     <section
@@ -45,27 +52,27 @@ export function FinalDrawBoard({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-[12px] font-700 uppercase tracking-[0.2em]" style={{ color: '#F2D8A7' }}>
-          Рассадка · 3 стола
+          Рассадка · {finalDrawTablesLabel(tables)}
         </h3>
         <div className="flex items-center gap-2">
           {canShuffle && onShuffle ? (
             <button
               type="button"
               onClick={onShuffle}
-              disabled={shuffling}
+              disabled={shuffling || stillIn === 0}
               className="rounded-lg px-2.5 py-1 text-[11px] font-800 disabled:opacity-40"
               style={{ background: 'linear-gradient(to right, #8C4C27, #D99962)', color: '#0A0908' }}
             >
-              {shuffling ? 'Мешаем…' : 'Перемешать'}
+              {shuffling ? 'Мешаем…' : waiting ? 'Рассадить' : 'Перемешать'}
             </button>
           ) : null}
           <span className="text-[11px] font-600" style={{ color: '#A39B98' }}>
-            {drawn} / {FINAL_DRAW_TABLES * FINAL_DRAW_SEATS_PER_TABLE}
+            {stillIn} / {tables * FINAL_DRAW_SEATS_PER_TABLE}
           </span>
         </div>
       </div>
       <div className="space-y-3">
-        {Array.from({ length: FINAL_DRAW_TABLES }, (_, tableIndex) => {
+        {Array.from({ length: tables }, (_, tableIndex) => {
           const table = tableIndex + 1;
           return (
             <div key={table}>
