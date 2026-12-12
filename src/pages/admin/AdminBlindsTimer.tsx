@@ -601,7 +601,7 @@ export function AdminBlindsTimer() {
             </h1>
             {localMode ? (
               <p className="mt-1 text-center text-sm font-800 uppercase tracking-[0.12em] text-[#F2D8A7]">
-                Отдельный таймер · идущий в зале не меняется
+                Отдельный таймер
               </p>
             ) : null}
 
@@ -908,7 +908,7 @@ export function AdminBlindsTimer() {
             {localMode ? (
               <div className="space-y-3">
                 <p className="text-[12px] font-700 leading-snug text-[#F2D8A7]">
-                  Это отдельный таймер. Идущий в зале не меняется.
+                  Это отдельный таймер.
                 </p>
                 <HandOfDayPicker hand={localClock.handOfDay} onChange={localClock.setHandOfDay} />
               </div>
