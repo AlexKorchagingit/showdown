@@ -4,6 +4,7 @@ import { TournamentCard } from '../TournamentCard';
 import { useTournaments } from '../../context/TournamentContext';
 import { useFinance } from '../../context/FinanceContext';
 import { useBlinds } from '../../context/BlindsContext';
+import { isFinalDrawEvent } from '../../lib/finalDraw';
 import { compareByStart, isFinished, isHidden } from '../../lib/tournamentStatus';
 import {
   busiestNight,
@@ -183,7 +184,9 @@ function OverlayEditor({ tournament }: { tournament: Tournament }) {
   );
   const [baseText, setBaseText] = useState(String(tournament.overlayBase ?? tournament.guarantee));
   const [headText, setHeadText] = useState(
-    tournament.overlayPerHead == null ? String(DEFAULT_OVERLAY_PER_HEAD) : String(tournament.overlayPerHead),
+    tournament.overlayPerHead == null
+      ? (isFinalDrawEvent(tournament) ? '0' : String(DEFAULT_OVERLAY_PER_HEAD))
+      : String(tournament.overlayPerHead),
   );
   const [saving, setSaving] = useState(false);
   const [savedNote, setSavedNote] = useState('');

@@ -1,6 +1,7 @@
 import { calculatePayouts, itmPlaceCount } from '../data/prizeStructure';
 import { isActiveTransaction } from './transactionVoid';
 import { cashierPlayers } from './tournamentArrival';
+import { isFinalDrawEvent } from './finalDraw';
 import { isTeamBattleEvent } from './teamBattle';
 import type { Transaction } from '../types/finance';
 import type { Tournament } from '../types/tournament';
@@ -68,13 +69,14 @@ function entryCounts(tournamentId: string, transactions: readonly Transaction[])
 /** The overlay form starts here, and a night with no saved rate uses the same number. */
 export const DEFAULT_OVERLAY_PER_HEAD = 100;
 
-/** Open prize nights. Closed results and team battles keep the guarantee already stored. */
+/** Open prize nights. Closed results, team battles and finals keep the guarantee already stored. */
 export function overlayIsLive(tournament: Tournament): boolean {
   return !(
     tournament.isClosed ||
     tournament.resultsEntered ||
     tournament.rubiesDistributed ||
-    isTeamBattleEvent(tournament)
+    isTeamBattleEvent(tournament) ||
+    isFinalDrawEvent(tournament)
   );
 }
 
@@ -120,6 +122,7 @@ export function lobbyOverlayFigures(
   tournament: Tournament,
   tournaments: readonly Tournament[],
 ): { people: number; perHead: number } | null {
+  if (isFinalDrawEvent(tournament)) return null;
   const perHead = overlayRate(tournament, tournaments).perHead;
   if (perHead <= 0) return null;
   const stats = seriesAverages(tournament, tournaments, []);
