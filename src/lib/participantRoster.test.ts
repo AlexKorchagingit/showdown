@@ -78,6 +78,14 @@ describe('rebaseParticipantRoster', () => {
     expect(rebased.find((row) => row.id === 'b')?.place).toBe(5);
   });
 
+  it('keeps a newly drawn seat when rebasing onto the server roster', () => {
+    const previous = [player('a', { arrived: true })];
+    const next = [player('a', { arrived: true, drawBox: 4 })];
+    const baseline = [player('a', { arrived: true, comment: 'касса' })];
+    const rebased = rebaseParticipantRoster(tournamentId, previous, next, baseline);
+    expect(rebased[0]).toMatchObject({ drawBox: 4, comment: 'касса', arrived: true });
+  });
+
   it('keeps an early-stack switch when the roster is saved over the live list', () => {
     const previous = [player('a', { arrived: true, stackBoost: false })];
     const next = [player('a', { arrived: true, stackBoost: true })];

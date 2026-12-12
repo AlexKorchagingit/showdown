@@ -15,7 +15,13 @@ import { EditableText } from '../../components/admin/EditableText';
 import { FeatureListEditor } from '../../components/admin/FeatureListEditor';
 import { StackFeatureFields } from '../../components/admin/StackFeatureFields';
 import { FormatSelect } from '../../components/admin/FormatSelect';
-import { eventFormatOf, isFreerollEvent } from '../../lib/eventFormat';
+import {
+  eventFormatOf,
+  isFreerollEvent,
+  withFinalFormatFeature,
+  withoutFinalFormatFeature,
+  FINAL_FORMAT_FEATURE,
+} from '../../lib/eventFormat';
 import {
   assignRandomBosses,
   bossPlayers,
@@ -50,7 +56,7 @@ import {
 } from '../../lib/guestPlayer';
 import { participantRowId, sanitizeParticipantUserId, type MappedUser } from '../../lib/supabaseMap';
 import { isSquadScoreEvent } from '../../lib/squadScores';
-import { isFinalDrawEvent } from '../../lib/finalDraw';
+import { assignOpenFinalDrawBoxes, isFinalDrawEvent, withShuffledFinalDraw } from '../../lib/finalDraw';
 import { FinalDrawBoard, FinalDrawNickLine } from '../../components/FinalDrawSeats';
 import { saveSquadScores } from '../../lib/squadScoresApi';
 import { SquadScoreBoard } from '../../components/SquadScoreBoard';
@@ -225,6 +231,8 @@ function ParticipantsEditor({
   onStartPairing,
   onPickPartner,
   onClearPartner,
+  onShuffleDraw,
+  shufflingDraw = false,
 }: {
   participants: Participant[];
   totalSeats: number;
@@ -254,6 +262,8 @@ function ParticipantsEditor({
   onStartPairing: (id: string) => void;
   onPickPartner: (playerId: string, partnerId: string) => void;
   onClearPartner: (playerId: string) => void;
+  onShuffleDraw?: () => void;
+  shufflingDraw?: boolean;
 }) {
   const { tournaments } = useTournaments();
   const seasonById = seasonPointsByUserId(clubUsers, tournaments);
@@ -381,7 +391,12 @@ function ParticipantsEditor({
 
       {finalDraw ? (
         <div className="px-5 pb-4">
-          <FinalDrawBoard players={participants} />
+          <FinalDrawBoard
+            players={participants}
+            canShuffle={Boolean(onShuffleDraw)}
+            shuffling={shufflingDraw}
+            onShuffle={onShuffleDraw}
+          />
         </div>
       ) : null}
 
@@ -707,6 +722,8 @@ function Editor({ tournament }: { tournament: Tournament }) {
   const [pairingPlayerId, setPairingPlayerId] = useState<string | null>(null);
   const [distributeNote, setDistributeNote] = useState<string | null>(null);
   const [squadSaving, setSquadSaving] = useState(false);
+  const [drawShuffling, setDrawShuffling] = useState(false);
+  const seatingSave = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isFinished = hasFinished(tournament);
@@ -743,6 +760,24 @@ function Editor({ tournament }: { tournament: Tournament }) {
   }, [photoPreview]);
 
   const patch = (p: Partial<Tournament>) => updateTournament(tournament.id, p);
+
+  useEffect(() => {
+    if (!isFinalDrawEvent(tournament) || isFinished || seatingSave.current) return;
+    const seated = assignOpenFinalDrawBoxes(tournament.participants);
+    if (!seated) return;
+    seatingSave.current = true;
+    void patch({ participants: alignBustOutPlaces(seated, tournament) }).finally(() => {
+      seatingSave.current = false;
+    });
+  }, [tournament]);
+
+  const shuffleDraw = () => {
+    if (drawShuffling || !isFinalDrawEvent(tournament)) return;
+    setDrawShuffling(true);
+    void patch({
+      participants: alignBustOutPlaces(withShuffledFinalDraw(tournament.participants), tournament),
+    }).finally(() => setDrawShuffling(false));
+  };
 
   const ensureArrivalEntry = (userId: string | null | undefined) => {
     const uid = ledgerChargeId(userId ?? '');
@@ -887,10 +922,14 @@ function Editor({ tournament }: { tournament: Tournament }) {
       window.alert('Нельзя снять отметку: игрок уже выбыл в кассе');
       return;
     }
-    const toggled = tournament.participants.map((p) =>
-      p.id === id ? { ...p, arrived: !arrived } : p,
-    );
-    const next = arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled;
+    const toggled = tournament.participants.map((p) => {
+      if (p.id !== id) return p;
+      return arrived ? { ...p, arrived: false, drawBox: undefined } : { ...p, arrived: true };
+    });
+    const seated = !arrived && isFinalDrawEvent(tournament)
+      ? (assignOpenFinalDrawBoxes(toggled) ?? toggled)
+      : toggled;
+    const next = arrived ? setTeamPartner(seated, id, null, tournament.id) : seated;
     void patch({
       participants: alignBustOutPlaces(next, tournament),
     });
@@ -1138,14 +1177,23 @@ function Editor({ tournament }: { tournament: Tournament }) {
             <FormatSelect
               value={eventFormatOf(tournament)}
               disabled={isFinished}
-              onChange={(format) =>
-                patch({
+              onChange={(format) => {
+                if (format === 'final') {
+                  void patch({
+                    features: withFinalFormatFeature(tournament.features),
+                    eventFormat: 'regular',
+                    isBounty: false,
+                  });
+                  return;
+                }
+                void patch({
+                  features: withoutFinalFormatFeature(tournament.features),
                   eventFormat: format,
                   isBounty:
                     format === 'knockout' ||
                     (format === 'boss' && /bounty/i.test(tournament.title)),
-                })
-              }
+                });
+              }}
             />
             <BlindStructurePicker
               structureId={tournament.blindStructureId}
@@ -1224,16 +1272,22 @@ function Editor({ tournament }: { tournament: Tournament }) {
                 />
                 <FeatureListEditor
                   features={tournament.features.filter(
-                    (line) => !parseStackFeatureLine(line) && !isLegacyStartingStackLine(line),
+                    (line) =>
+                      line !== FINAL_FORMAT_FEATURE &&
+                      !parseStackFeatureLine(line) &&
+                      !isLegacyStartingStackLine(line),
                   )}
-                  onChange={(features) =>
-                    patch({
-                      features: featuresWithStackDraft(
-                        features,
-                        stackDraftFromFeatures(tournament.features, tournament.stackSize),
-                      ),
-                    })
-                  }
+                  onChange={(features) => {
+                    const next = featuresWithStackDraft(
+                      features,
+                      stackDraftFromFeatures(tournament.features, tournament.stackSize),
+                    );
+                    void patch({
+                      features: tournament.features.includes(FINAL_FORMAT_FEATURE)
+                        ? withFinalFormatFeature(next)
+                        : next,
+                    });
+                  }}
                 />
               </div>
             </section>
@@ -1280,6 +1334,8 @@ function Editor({ tournament }: { tournament: Tournament }) {
             onPickUser={(user) => addParticipant(user.id, user.nickname)}
             onAddGuestNick={addGuestByNickname}
             onToggleArrived={toggleArrived}
+            onShuffleDraw={shuffleDraw}
+            shufflingDraw={drawShuffling}
             onToggleStackBoost={toggleStackBoost}
             onBoostAllArrived={boostAllArrived}
             onBindGuest={(id) => {

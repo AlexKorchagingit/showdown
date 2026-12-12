@@ -7,7 +7,7 @@ import { TournamentCard } from '../../components/TournamentCard';
 import { CompactHeader } from '../../components/CompactHeader';
 import { FeatureListEditor } from '../../components/admin/FeatureListEditor';
 import { FormatSelect } from '../../components/admin/FormatSelect';
-import type { EventFormat } from '../../lib/eventFormat';
+import { withFinalFormatFeature, type EventFormat } from '../../lib/eventFormat';
 import { BlindStructurePicker } from '../../components/admin/BlindStructurePicker';
 import { compareByStart, isFinished, isHidden } from '../../lib/tournamentStatus';
 import { TournamentExportModal } from '../../components/admin/TournamentExportModal';
@@ -79,8 +79,8 @@ function CreateTournamentForm({ onCreated }: { onCreated: (id: string) => void }
       totalSeats: Number(form.totalSeats) || DEFAULT_TOTAL_SEATS,
       guarantee: Number(form.guarantee) || 0,
       about: form.about.trim(),
-      features: form.features,
-      eventFormat: form.eventFormat,
+      features: form.eventFormat === 'final' ? withFinalFormatFeature(form.features) : form.features,
+      eventFormat: form.eventFormat === 'final' ? 'regular' : form.eventFormat,
       isBounty:
         form.eventFormat === 'knockout' ||
         (form.eventFormat === 'boss' && /bounty/i.test(form.title)),

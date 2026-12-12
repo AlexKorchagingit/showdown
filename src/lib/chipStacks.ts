@@ -10,6 +10,7 @@ import type { Transaction } from '../types/finance';
 import type { Participant, Tournament } from '../types/tournament';
 import { isActiveTransaction } from './transactionVoid';
 import { cashierPlayers, cashierStillPlaying } from './tournamentArrival';
+import { FINAL_FORMAT_FEATURE } from './eventFormat';
 
 const ADDON_WORD = 'адд?он[а-яё]*|add[-\\s]?on';
 /** Re-entry and rebuy are the same cashier badge in this club. */
@@ -351,7 +352,9 @@ export function publicStackFeatureLines(tournament: Tournament | undefined): str
   const planStarting = stackDraftFromFeatures(features).starting ?? declaredStartingStack(tournament);
   const starting = planStarting ?? Math.max(0, tournament?.stackSize ?? 0);
   const draft = stackDraftFromFeatures(features);
-  const rest = features.filter((line) => !parseStackFeatureLine(line) && !isLegacyStartingStackLine(line));
+  const rest = features.filter(
+    (line) => line !== FINAL_FORMAT_FEATURE && !parseStackFeatureLine(line) && !isLegacyStartingStackLine(line),
+  );
   const lines: string[] = [];
   if (starting >= 1000) lines.push(formatStackFeature('start', starting));
   if (draft.rebuy !== null && draft.rebuy !== starting) lines.push(formatStackFeature('rebuy', draft.rebuy));

@@ -3,7 +3,7 @@ import type { Transaction, TransactionStatus, TransactionType } from '../types/f
 import type { Participant, Tournament, TournamentDealer, TournamentStaffMember } from '../types/tournament';
 import type { PendingNotification, UserData } from './userStorage';
 import { avatarUrlForChar, DEFAULT_BG_ID, DEFAULT_CHARACTER_ID } from '../data/shopItems';
-import { drawBoxFromRow } from './finalDraw';
+import { drawBoxFromRow, readSeatTag, writeSeatTag } from './finalDraw';
 import { asset } from './assets';
 import { hasAdminRole, isClubRole, type ClubRole } from './roles';
 import { parseFinishForecasts } from './finishForecastLog';
@@ -380,7 +380,7 @@ export function participantToRow(
     place: typeof participant.place === 'number' ? participant.place : null,
     knockouts: participant.knockouts ?? 0,
     rubies_awarded: typeof participant.rubiesAwarded === 'number' ? participant.rubiesAwarded : null,
-    comment: participant.comment ?? null,
+    comment: writeSeatTag(participant.comment, participant.drawBox),
     arrived: participant.arrived === true,
     team_partner_id: participant.teamPartnerId?.trim() || null,
     stack_boost: participant.stackBoost === true,
@@ -400,6 +400,7 @@ function squadPointsFromRow(value: number | null | undefined): number | undefine
 
 export function participantFromRow(row: ParticipantRow): Participant {
   const bound = sanitizeParticipantUserId(row.user_id);
+  const tagged = readSeatTag(row.comment);
   return {
     id: bound || unwrapParticipantSeatKey(row.tournament_id, row.id),
     userId: bound,
@@ -408,7 +409,7 @@ export function participantFromRow(row: ParticipantRow): Participant {
     place: row.place ?? undefined,
     knockouts: row.knockouts || undefined,
     rubiesAwarded: row.rubies_awarded ?? undefined,
-    comment: row.comment || undefined,
+    comment: tagged.comment,
     arrived: row.arrived === true,
     teamPartnerId: row.team_partner_id?.trim() || undefined,
     stackBoost: row.stack_boost === true || undefined,
@@ -417,7 +418,7 @@ export function participantFromRow(row: ParticipantRow): Participant {
     squadPoints: squadPointsFromRow(row.squad_points),
     rosterRevision: typeof row.roster_revision === 'number' ? row.roster_revision : undefined,
     joinedAt: row.created_at?.trim() || undefined,
-    drawBox: drawBoxFromRow(row.draw_box),
+    drawBox: drawBoxFromRow(row.draw_box) ?? tagged.box,
   };
 }
 

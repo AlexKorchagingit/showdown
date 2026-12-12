@@ -53,6 +53,71 @@ export function drawBoxFromRow(value: number | null | undefined): number | undef
   return value;
 }
 
+const SEAT_TAG = /⟦s:(\d{1,2})⟧/g;
+
+/** Seat stored in the comment until the database trigger can write draw_box. */
+export function readSeatTag(comment: string | null | undefined): { comment?: string; box?: number } {
+  if (!comment) return {};
+  let box: number | undefined;
+  const cleaned = comment.replace(SEAT_TAG, (_match, raw: string) => {
+    const parsed = drawBoxFromRow(Number(raw));
+    if (parsed) box = parsed;
+    return '';
+  }).replace(/\s{2,}/g, ' ').trim();
+  return { comment: cleaned || undefined, box };
+}
+
+export function writeSeatTag(comment: string | null | undefined, box: number | null | undefined): string | null {
+  const clean = readSeatTag(comment).comment ?? '';
+  const seat = drawBoxFromRow(box ?? undefined);
+  if (!seat) return clean || null;
+  return clean ? `${clean} ⟦s:${seat}⟧` : `⟦s:${seat}⟧`;
+}
+
+/** Fill arrived players who still have no box. Returns null when nothing changed. */
+export function assignOpenFinalDrawBoxes<T extends { arrived?: boolean; drawBox?: number }>(
+  players: readonly T[],
+  random: () => number = Math.random,
+): T[] | null {
+  const used = new Set<number>();
+  for (const player of players) {
+    const box = drawBoxFromRow(player.drawBox);
+    if (box) used.add(box);
+  }
+  const free: number[] = [];
+  for (let box = 1; box <= FINAL_DRAW_BOXES; box += 1) {
+    if (!used.has(box)) free.push(box);
+  }
+  for (let index = free.length - 1; index > 0; index -= 1) {
+    const swapWith = Math.floor(random() * (index + 1));
+    const current = free[index]!;
+    free[index] = free[swapWith]!;
+    free[swapWith] = current;
+  }
+  let cursor = 0;
+  let changed = false;
+  const next = players.map((player) => {
+    if (player.arrived !== true || drawBoxFromRow(player.drawBox)) return player;
+    const box = free[cursor];
+    if (box == null) return player;
+    cursor += 1;
+    changed = true;
+    return { ...player, drawBox: box };
+  });
+  return changed ? next : null;
+}
+
+export function withShuffledFinalDraw<T extends { id: string; arrived?: boolean; place?: number; drawBox?: number }>(
+  players: readonly T[],
+  random: () => number = Math.random,
+): T[] {
+  const boxes = shuffleFinalDrawBoxes(players, random);
+  return players.map((player) => {
+    const box = boxes.get(player.id);
+    return box == null ? player : { ...player, drawBox: box };
+  });
+}
+
 function hasBustOutPlace(place: number | undefined): boolean {
   return typeof place === 'number' && place >= 1;
 }

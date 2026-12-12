@@ -97,6 +97,9 @@ export function rebaseParticipantRoster(
     if ((edited.isBoss === true) !== (prior.isBoss === true)) {
       row = { ...row, isBoss: edited.isBoss === true };
     }
+    if ((edited.drawBox ?? null) !== (prior.drawBox ?? null)) {
+      row = { ...row, drawBox: edited.drawBox };
+    }
     if ((edited.userId ?? '') !== (prior.userId ?? '')) {
       row = { ...row, userId: edited.userId, id: edited.id };
     } else if (edited.id !== prior.id) {
