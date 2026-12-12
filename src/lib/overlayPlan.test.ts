@@ -156,6 +156,21 @@ describe('overlay plan', () => {
     expect(lobbyOverlayFigures(open, [open, ...history])).toBeNull();
   });
 
+  it('keeps a final on its guarantee and does not treat a saved zero as a copy lock', () => {
+    const finalNight = {
+      ...closed('final', 'FINAL OF NOVEMBER', 22),
+      isClosed: false,
+      hidden: false,
+      guarantee: 50000,
+      overlayPerHead: 0 as number | undefined,
+      participants: [],
+    };
+    expect(shouldUnlockCopyOverlay(finalNight)).toBe(false);
+    expect(livePrizePool(finalNight, [finalNight], [])).toBe(50000);
+    expect(livePrizePool({ ...finalNight, overlayPerHead: 100, overlayBase: 40000 }, [finalNight], [])).toBe(50000);
+    expect(lobbyOverlayFigures({ ...finalNight, overlayPerHead: undefined }, [finalNight])).toBeNull();
+  });
+
   it('flags a public live copy lock for unlock', () => {
     const locked = {
       ...closed('open', 'FREEROLL', 0),
