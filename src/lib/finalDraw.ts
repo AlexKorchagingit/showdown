@@ -74,6 +74,47 @@ export function writeSeatTag(comment: string | null | undefined, box: number | n
   return clean ? `${clean} ⟦s:${seat}⟧` : `⟦s:${seat}⟧`;
 }
 
+/** 9 or fewer stay on one table, 18 or fewer on two, everyone else on three. */
+export function finalDrawTableCount(stillIn: number): number {
+  if (stillIn <= FINAL_DRAW_SEATS_PER_TABLE) return 1;
+  if (stillIn <= FINAL_DRAW_SEATS_PER_TABLE * 2) return 2;
+  return FINAL_DRAW_TABLES;
+}
+
+export function finalDrawTablesLabel(tables: number): string {
+  if (tables === 1) return '1 стол';
+  return `${tables} стола`;
+}
+
+function heldFinalDrawBoxes(
+  players: readonly { arrived?: boolean; place?: number; drawBox?: number }[],
+): Set<number> {
+  return new Set(
+    players.flatMap((player) => (
+      player.arrived === true && hasBustOutPlace(player.place) && drawBoxFromRow(player.drawBox)
+        ? [player.drawBox!]
+        : []
+    )),
+  );
+}
+
+/** How many boxes the next draw may use. Grows a table only when busted seats block the smaller room. */
+export function finalDrawBoxLimit(
+  players: readonly { arrived?: boolean; place?: number; drawBox?: number }[],
+): number {
+  const stillIn = players.filter((player) => isStillInFinalDraw(player)).length;
+  const held = heldFinalDrawBoxes(players);
+  let tables = finalDrawTableCount(stillIn);
+  while (tables < FINAL_DRAW_TABLES) {
+    const limit = tables * FINAL_DRAW_SEATS_PER_TABLE;
+    let blocked = 0;
+    for (const box of held) if (box <= limit) blocked += 1;
+    if (limit - blocked >= stillIn) break;
+    tables += 1;
+  }
+  return tables * FINAL_DRAW_SEATS_PER_TABLE;
+}
+
 /** Fill arrived players who still have no box. Returns null when nothing changed. */
 export function assignOpenFinalDrawBoxes<T extends { arrived?: boolean; drawBox?: number }>(
   players: readonly T[],
@@ -135,15 +176,10 @@ export function shuffleFinalDrawBoxes<T extends { id: string; arrived?: boolean;
   players: readonly T[],
   random: () => number = Math.random,
 ): Map<string, number> {
-  const held = new Set(
-    players.flatMap((player) => (
-      player.arrived === true && hasBustOutPlace(player.place) && typeof player.drawBox === 'number'
-        ? [player.drawBox]
-        : []
-    )),
-  );
+  const held = heldFinalDrawBoxes(players);
   const seated = players.filter((player) => isStillInFinalDraw(player));
-  const boxes = Array.from({ length: FINAL_DRAW_BOXES }, (_, index) => index + 1)
+  const limit = finalDrawBoxLimit(players);
+  const boxes = Array.from({ length: limit }, (_, index) => index + 1)
     .filter((box) => !held.has(box));
   for (let index = boxes.length - 1; index > 0; index -= 1) {
     const swapWith = Math.floor(random() * (index + 1));
