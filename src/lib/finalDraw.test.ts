@@ -80,6 +80,39 @@ describe('final draw seats', () => {
     expect(shuffleFinalDrawBoxes(nineteen, () => 0).size).toBe(19);
   });
 
+  it('splits a shuffle into nearly equal tables', () => {
+    const countsOf = (boxes: Iterable<number>) => {
+      const counts = [0, 0, 0];
+      for (const box of boxes) {
+        const seat = finalDrawSeat(box);
+        expect(seat).not.toBeNull();
+        counts[seat!.table - 1] += 1;
+      }
+      return counts;
+    };
+    const nineteen = Array.from({ length: 19 }, (_, index) => ({ id: String(index), arrived: true }));
+    for (const random of [() => 0, () => 0.999, () => 0.3]) {
+      const counts = countsOf(shuffleFinalDrawBoxes(nineteen, random).values());
+      expect(counts.reduce((sum, count) => sum + count, 0)).toBe(19);
+      expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
+    }
+    const ten = Array.from({ length: 10 }, (_, index) => ({ id: `t-${index}`, arrived: true }));
+    const tenCounts = countsOf(shuffleFinalDrawBoxes(ten, () => 0.2).values());
+    expect(tenCounts[2]).toBe(0);
+    expect(Math.abs(tenCounts[0]! - tenCounts[1]!)).toBeLessThanOrEqual(1);
+
+    const withBusted = [
+      ...Array.from({ length: 15 }, (_, index) => ({ id: `in-${index}`, arrived: true })),
+      { id: 'out-1', arrived: true, place: 20, drawBox: 1 },
+      { id: 'out-2', arrived: true, place: 21, drawBox: 2 },
+      { id: 'out-3', arrived: true, place: 22, drawBox: 3 },
+    ];
+    const moving = countsOf(shuffleFinalDrawBoxes(withBusted, () => 0).values());
+    expect(moving[0]! + 3).toBe(9);
+    expect(moving[1]).toBe(9);
+    expect(moving[2]).toBe(0);
+  });
+
   it('reshuffles only players who are still in and leaves busted seats alone', () => {
     const players = [
       { id: 'a', arrived: true },

@@ -168,9 +168,47 @@ export function isStillInFinalDraw(player: { arrived?: boolean; place?: number }
   return player.arrived === true && !hasBustOutPlace(player.place);
 }
 
+function shuffleList<T>(items: T[], random: () => number): void {
+  for (let index = items.length - 1; index > 0; index -= 1) {
+    const swapWith = Math.floor(random() * (index + 1));
+    const current = items[index]!;
+    items[index] = items[swapWith]!;
+    items[swapWith] = current;
+  }
+}
+
+/**
+ * Still-in players per table, so the tables end within one seat of each other.
+ * Seats kept by busted players already count toward that table.
+ */
+function balancedTableAdds(
+  held: readonly number[],
+  free: readonly number[],
+  total: number,
+  random: () => number,
+): number[] {
+  const added = held.map(() => 0);
+  const occupancy = held.slice();
+  let left = total;
+  while (left > 0) {
+    const open = added
+      .map((count, index) => (free[index]! > count ? index : -1))
+      .filter((index) => index >= 0);
+    if (open.length === 0) break;
+    const lowest = Math.min(...open.map((index) => occupancy[index]!));
+    const floor = open.filter((index) => occupancy[index] === lowest);
+    const pick = floor[Math.floor(random() * floor.length)]!;
+    added[pick] += 1;
+    occupancy[pick] += 1;
+    left -= 1;
+  }
+  return added;
+}
+
 /**
  * A fresh random seat for cashier players who are still in.
- * Players already marked out keep their seats. At most the free boxes are used.
+ * Players already marked out keep their seats.
+ * Open tables get as even a count as the free seats allow (6, 6 and 7, not 1, 1 and 15).
  */
 export function shuffleFinalDrawBoxes<T extends { id: string; arrived?: boolean; place?: number; drawBox?: number }>(
   players: readonly T[],
@@ -179,14 +217,26 @@ export function shuffleFinalDrawBoxes<T extends { id: string; arrived?: boolean;
   const held = heldFinalDrawBoxes(players);
   const seated = players.filter((player) => isStillInFinalDraw(player));
   const limit = finalDrawBoxLimit(players);
-  const boxes = Array.from({ length: limit }, (_, index) => index + 1)
-    .filter((box) => !held.has(box));
-  for (let index = boxes.length - 1; index > 0; index -= 1) {
-    const swapWith = Math.floor(random() * (index + 1));
-    const current = boxes[index]!;
-    boxes[index] = boxes[swapWith]!;
-    boxes[swapWith] = current;
+  const tables = limit / FINAL_DRAW_SEATS_PER_TABLE;
+  const freeByTable: number[][] = Array.from({ length: tables }, () => []);
+  const heldCounts = Array.from({ length: tables }, () => 0);
+  for (let box = 1; box <= limit; box += 1) {
+    const table = Math.floor((box - 1) / FINAL_DRAW_SEATS_PER_TABLE);
+    if (held.has(box)) heldCounts[table] += 1;
+    else freeByTable[table]!.push(box);
   }
+  for (const seats of freeByTable) shuffleList(seats, random);
+  const adds = balancedTableAdds(
+    heldCounts,
+    freeByTable.map((seats) => seats.length),
+    seated.length,
+    random,
+  );
+  const boxes: number[] = [];
+  freeByTable.forEach((seats, index) => {
+    boxes.push(...seats.slice(0, adds[index]));
+  });
+  shuffleList(boxes, random);
   return new Map(seated.slice(0, boxes.length).map((player, index) => [player.id, boxes[index]!]));
 }
 
