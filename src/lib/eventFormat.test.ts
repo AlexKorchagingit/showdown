@@ -15,6 +15,12 @@ describe('event format', () => {
     expect(eventFormatOf({ title: 'BOUNTY HUNTER' })).toBe('knockout');
     expect(eventFormatOf({ title: 'BOSS NIGHT' })).toBe('boss');
     expect(eventFormatOf({ title: 'BOSS BOUNTY' })).toBe('boss');
+    expect(eventFormatOf({ title: 'FINAL OF NOVEMBER' })).toBe('final');
+    expect(eventFormatOf({ title: 'FINAL OF OCTOBER' })).toBe('final');
     expect(eventFormatOf({ title: 'DEEPSTACK' })).toBe('regular');
+  });
+
+  it('keeps an explicit final choice', () => {
+    expect(eventFormatOf({ title: 'DEEPSTACK', eventFormat: 'final' })).toBe('final');
   });
 });

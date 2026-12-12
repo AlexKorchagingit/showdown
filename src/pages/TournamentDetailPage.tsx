@@ -465,7 +465,6 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
 
             {isFinalDrawEvent(live) ? (
               <FinalDrawBoard
-                tournamentId={live.id}
                 players={live.participants}
                 canShuffle={isAdmin}
                 shuffling={drawShuffling}
@@ -618,7 +617,7 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                                 В очереди
                               </p>
                             ) : null}
-                            <FinalDrawNickLine tournamentId={live.id} box={p.drawBox} />
+                            <FinalDrawNickLine enabled={isFinalDrawEvent(live)} box={p.drawBox} />
                             {partner ? (
                               <p className="text-[11px] mt-0.5 truncate" style={{ color: '#D99962' }}>
                                 {partner.nickname}

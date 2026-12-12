@@ -21,7 +21,7 @@ export function FormatSelect({ value, onChange, disabled = false }: Props) {
               type="button"
               disabled={disabled}
               onClick={() => onChange(format)}
-              className="rounded-lg px-1 py-2 text-[11px] font-700 leading-tight"
+              className="rounded-lg px-1 py-2 text-[10px] font-700 leading-tight"
               style={{
                 background: active ? 'linear-gradient(to right, #8C4C27, #D99962)' : 'transparent',
                 color: active ? '#0A0908' : '#6B6360',

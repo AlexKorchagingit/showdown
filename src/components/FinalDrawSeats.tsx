@@ -5,17 +5,16 @@ import {
   finalDrawBox,
   finalDrawLabel,
   finalDrawNames,
-  isFinalDrawEvent,
 } from '../lib/finalDraw';
 
 export function FinalDrawNickLine({
-  tournamentId,
+  enabled,
   box,
 }: {
-  tournamentId: string;
+  enabled: boolean;
   box?: number;
 }) {
-  if (!isFinalDrawEvent({ id: tournamentId })) return null;
+  if (!enabled) return null;
   const label = finalDrawLabel(box);
   if (!label) return null;
   return (
@@ -26,19 +25,16 @@ export function FinalDrawNickLine({
 }
 
 export function FinalDrawBoard({
-  tournamentId,
   players,
   canShuffle = false,
   shuffling = false,
   onShuffle,
 }: {
-  tournamentId: string;
   players: readonly Participant[];
   canShuffle?: boolean;
   shuffling?: boolean;
   onShuffle?: () => void;
 }) {
-  if (!isFinalDrawEvent({ id: tournamentId })) return null;
   const names = finalDrawNames(players);
   const drawn = names.size;
 
@@ -49,7 +45,7 @@ export function FinalDrawBoard({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-[12px] font-700 uppercase tracking-[0.2em]" style={{ color: '#F2D8A7' }}>
-          Рассадка
+          Рассадка · 3 стола
         </h3>
         <div className="flex items-center gap-2">
           {canShuffle && onShuffle ? (

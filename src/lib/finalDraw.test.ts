@@ -16,9 +16,11 @@ import {
 } from './finalDraw';
 
 describe('final draw seats', () => {
-  it('recognises the September and October finals', () => {
+  it('recognises the final format, legacy ids, and FINAL OF titles', () => {
     expect(isFinalDrawEvent({ id: FINAL_DRAW_EVENT_ID })).toBe(true);
     expect(isFinalDrawEvent({ id: FINAL_DRAW_EVENT_IDS[1] })).toBe(true);
+    expect(isFinalDrawEvent({ id: 't-other', eventFormat: 'final' })).toBe(true);
+    expect(isFinalDrawEvent({ id: 't-nov', title: 'FINAL OF NOVEMBER' })).toBe(true);
     expect(isFinalDrawEvent({ id: 't-other' })).toBe(false);
     expect(isFinalDrawEvent(null)).toBe(false);
   });
