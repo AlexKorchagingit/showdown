@@ -477,7 +477,7 @@ export function AdminBlindsTimer() {
                 {hasEntries ? (
                   <>
                     <p className="text-xs font-700 uppercase tracking-[0.14em] text-white/40 mb-3">
-                      В призах: {payouts.length}{' '}
+                      В очках: {payouts.length}{' '}
                       {isTeamBattleEvent(tournament) ? 'мест' : 'чел.'} ({itmSharePercent()}%)
                     </p>
                     {payouts.length === 0 ? (
@@ -713,7 +713,7 @@ export function AdminBlindsTimer() {
             <img
               src={asset('/SD.png')}
               alt="Showdown"
-              className="h-14 w-auto shrink-0 self-end object-contain opacity-90 wide:h-16"
+              className="h-40 w-auto shrink-0 self-end object-contain opacity-90 wide:h-56"
             />
             <section className={`${GLASS} w-full shrink-0 self-end space-y-3 text-right`}>
               {lateRegClosed ? (
