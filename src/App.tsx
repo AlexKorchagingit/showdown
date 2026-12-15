@@ -10,6 +10,8 @@ import { FinanceProvider } from './context/FinanceContext';
 import { ProfileProvider } from './context/ProfileContext';
 import { UserProvider, useUser } from './context/UserContext';
 import { BlindsProvider } from './context/BlindsContext';
+import { useWinterTheme, WinterThemeProvider } from './context/WinterThemeContext';
+import { Snowfall } from './components/winter/Snowfall';
 import { RubyBonusHost } from './components/RubyBonusHost';
 import { supabase } from './lib/supabase';
 import { clearLegacyIdentityCache } from './lib/session';
@@ -77,6 +79,13 @@ function StartupScreenFallback({ deadlineAt }: { deadlineAt: number }) {
   }
 
   return <SplashScreen label={startupStageLabel('screen')} />;
+}
+
+function WinterSnow() {
+  const location = useLocation();
+  const { enabled } = useWinterTheme();
+  if (!enabled || location.pathname.startsWith('/admin')) return null;
+  return <Snowfall />;
 }
 
 function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
@@ -150,6 +159,7 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
 
       {!hideNav && <BottomNav />}
       <RubyBonusHost />
+      <WinterSnow />
     </div>
   );
 }
@@ -198,7 +208,9 @@ function AuthenticatedApp({
         <TournamentProvider>
           <FinanceProvider>
             <BlindsProvider>
-              <AppLayout startupDeadlineAt={startupDeadlineAt} />
+              <WinterThemeProvider>
+                <AppLayout startupDeadlineAt={startupDeadlineAt} />
+              </WinterThemeProvider>
             </BlindsProvider>
           </FinanceProvider>
         </TournamentProvider>
