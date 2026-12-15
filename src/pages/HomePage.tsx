@@ -12,6 +12,8 @@ import { CLUB_ADDRESS_CITY, CLUB_ADDRESS_STREET } from '../lib/clubAddress';
 import { TOURNAMENT_ART_FADE } from '../lib/tournamentArt';
 import { TournamentArtImage } from '../components/TournamentArtImage';
 import { BrandLogo } from '../components/BrandLogo';
+import { Icicles, SnowCap } from '../components/winter/WinterOrnaments';
+import { useWinterTheme } from '../context/WinterThemeContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useProfile } from '../context/ProfileContext';
 import { useUser } from '../context/UserContext';
@@ -211,6 +213,7 @@ function Header({
 
 // ─── Hero card — layered design with background image ────────────────────────
 function HeroCard({ tournament, onPress }: { tournament: Tournament; onPress: () => void }) {
+  const winter = useWinterTheme().enabled;
   const dateObj = new Date(tournament.startDate);
   const weekday = dateObj.toLocaleDateString('ru-RU', { weekday: 'long' });
   const dayMonth = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -244,6 +247,7 @@ function HeroCard({ tournament, onPress }: { tournament: Tournament; onPress: ()
         />
       </div>
 
+      {winter ? <SnowCap /> : null}
       {/* Text content — over gradient */}
       <div className="relative z-20 flex flex-col gap-3 px-5 py-5" style={{ width: '68%' }}>
         <div>
@@ -500,13 +504,15 @@ export function HomePage() {
   const { tournaments, isLoading, loadError, fetchTournaments } = useTournaments();
   const [isSupportOpen, setIsSupportOpen] = useState(false);
   const [isSocialsOpen, setIsSocialsOpen] = useState(false);
+  const winter = useWinterTheme().enabled;
 
   const board = tournaments.filter((t) => !isHidden(t));
   const nextTournament =
     board.filter((t) => !isFinished(t)).sort(compareByStart)[0] ?? board[0];
 
   return (
-    <div className="flex flex-col h-full bg-obsidian">
+    <div className="relative flex flex-col h-full bg-obsidian">
+      {winter ? <Icicles /> : null}
       <Header
         onOpenSocials={() => setIsSocialsOpen(true)}
         onOpenBirthdays={isAdmin ? () => navigate('/admin/birthdays') : undefined}

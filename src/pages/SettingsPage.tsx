@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, LogOut, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, LogOut, ShieldCheck, Snowflake } from 'lucide-react';
 import { useProfile } from '../context/ProfileContext';
 import { useUser } from '../context/UserContext';
+import { useWinterTheme } from '../context/WinterThemeContext';
 import { SLOGAN_PLACEHOLDER } from '../lib/userStorage';
 import { endLocalSession } from '../lib/session';
 
@@ -17,13 +19,15 @@ async function handleLogout(verifiedEmail: string) {
 
 export function SettingsPage({ userEmail }: Props) {
   const navigate = useNavigate();
-  const { isSuperAdmin } = useUser();
+  const { isAdmin, isSuperAdmin } = useUser();
+  const { enabled: winterOn, saving: winterSaving, setWinterTheme } = useWinterTheme();
   const { nickname, birthDate, slogan, updateProfile } = useProfile();
 
   const [draftNickname, setDraftNickname] = useState(nickname);
   const [draftBirthDate, setDraftBirthDate] = useState(birthDate);
   const [draftSlogan, setDraftSlogan] = useState(slogan);
   const [saving, setSaving] = useState(false);
+  const [winterConfirm, setWinterConfirm] = useState(false);
 
   useEffect(() => {
     setDraftNickname(nickname);
@@ -163,7 +167,69 @@ export function SettingsPage({ userEmail }: Props) {
             Выйти из аккаунта
           </button>
         </div>
+
+        {isAdmin ? (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setWinterConfirm(true)}
+              className="w-full h-14 rounded-2xl flex items-center justify-center gap-2.5 text-[15px] font-700 text-[#0A0908] active:scale-[0.98] transition-transform"
+              style={{
+                background: 'linear-gradient(to right, #e8f4ff, #F2D8A7)',
+                border: '1px solid rgba(226,240,255,0.8)',
+              }}
+            >
+              <Snowflake size={18} />
+              {winterOn ? 'Выключить зимнюю тему' : 'Включить зимнюю тему'}
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      {winterConfirm ? createPortal(
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 px-5"
+          onClick={() => {
+            if (!winterSaving) setWinterConfirm(false);
+          }}
+        >
+          <div
+            className="w-full max-w-[360px] rounded-2xl p-5 bg-[#231A16] border border-[#D99962]/30"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h2 className="text-[16px] font-800 text-white">Зимняя тема</h2>
+            <p className="mt-3 text-[14px] leading-relaxed text-white/80">
+              {winterOn
+                ? 'Выключить зимнюю тему для всех игроков?'
+                : 'Включить зимнюю тему для всех игроков?'}
+            </p>
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                disabled={winterSaving}
+                onClick={() => setWinterConfirm(false)}
+                className="flex-1 py-3 rounded-xl text-[14px] font-700 text-white bg-[#463129] disabled:opacity-50"
+              >
+                Отмена
+              </button>
+              <button
+                type="button"
+                disabled={winterSaving}
+                onClick={() => {
+                  void setWinterTheme(!winterOn).then((ok) => {
+                    if (ok) setWinterConfirm(false);
+                  });
+                }}
+                className="flex-1 py-3 rounded-xl text-[14px] font-800 text-[#0A0908] disabled:opacity-50"
+                style={{ background: 'linear-gradient(to right, #e8f4ff, #D99962)' }}
+              >
+                {winterSaving ? 'Сохраняю…' : winterOn ? 'Выключить' : 'Включить'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      ) : null}
     </div>
   );
 }
