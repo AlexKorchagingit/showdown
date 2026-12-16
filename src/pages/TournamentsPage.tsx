@@ -122,24 +122,20 @@ export function TournamentsPage() {
                     <TournamentCard tournament={tournament} onClick={handleCardClick} />
                   </div>
                 ))}
-                {remaining > FINISHED_PAGE_SIZE ? (
-                  <button
-                    type="button"
-                    onClick={() => setFinishedVisible((count) => count + FINISHED_PAGE_SIZE)}
-                    className="w-full mt-1 py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
-                    style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.45)' }}
-                  >
-                    Показать ещё 12
-                  </button>
-                ) : null}
                 {remaining > 0 ? (
                   <button
                     type="button"
-                    onClick={() => setFinishedVisible(filtered.length)}
-                    className="w-full py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
-                    style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.28)' }}
+                    onClick={() => setFinishedVisible((count) => (
+                      count <= FINISHED_PAGE_SIZE && remaining > FINISHED_PAGE_SIZE
+                        ? count + FINISHED_PAGE_SIZE
+                        : filtered.length
+                    ))}
+                    className="w-full mt-1 py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
+                    style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.45)' }}
                   >
-                    Показать все
+                    {finishedVisible <= FINISHED_PAGE_SIZE && remaining > FINISHED_PAGE_SIZE
+                      ? 'Показать ещё 12'
+                      : 'Показать все'}
                   </button>
                 ) : null}
               </>
