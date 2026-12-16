@@ -35,7 +35,15 @@ export function useBindPokerTimer() {
       if (!tournament) return;
 
       const structure = resolveStructureForTournament(tournament, structures);
-      if (structure && structure.id !== activeStructureId) ensureTimer(structure.id);
+      // The session already running this event keeps its rung. Switching the
+      // ladder here used to send the other screen back to level 1.
+      if (
+        structure
+        && structure.id !== activeStructureId
+        && tournamentId !== linkedTournamentId
+      ) {
+        ensureTimer(structure.id);
+      }
     },
     [
       tournaments,

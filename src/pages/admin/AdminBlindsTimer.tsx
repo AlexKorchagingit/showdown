@@ -26,7 +26,7 @@ import { useFinance } from '../../context/FinanceContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useTournaments } from '../../context/TournamentContext';
 import { useBindPokerTimer } from '../../hooks/useBindPokerTimer';
-import { resolveStructureForTournament, resolveTournamentForTimer } from '../../lib/timerTournament';
+import { resolveStructureForTournament, resolveTournamentForTimer, usesSharedTournamentTimer } from '../../lib/timerTournament';
 import { structureWithLiveLevels } from '../../lib/timerSession';
 import {
   breakComment,
@@ -223,10 +223,17 @@ export function AdminBlindsTimer() {
     [bindTournament],
   );
 
+  const requestedLocal = searchParams.get('local') === '1' && Boolean(tournamentIdParam);
+  const followSharedClock = usesSharedTournamentTimer({
+    tournamentId: tournamentIdParam,
+    linkedTournamentId,
+    requestedLocal,
+  });
+
   useEffect(() => {
     if (!timerReady) return;
     if (tournamentIdParam) {
-      if (searchParams.get('local') === '1') return;
+      if (!followSharedClock) return;
       applyBind(`tournament:${tournamentIdParam}`, tournamentIdParam);
       return;
     }
@@ -254,6 +261,7 @@ export function AdminBlindsTimer() {
     linkedTournamentId,
     structures,
     isRunning,
+    followSharedClock,
     searchParams,
   ]);
 
@@ -307,7 +315,7 @@ export function AdminBlindsTimer() {
     };
   }, [liveTournamentId, refreshParticipants]);
 
-  const localMode = searchParams.get('local') === '1' && Boolean(tournamentIdParam);
+  const localMode = requestedLocal && !followSharedClock;
   const localClock = useLocalTournamentTimer(
     localMode ? tournamentIdParam : null,
     localMode ? resolvedStructure : undefined,
@@ -320,15 +328,18 @@ export function AdminBlindsTimer() {
   const viewRestartLevel = localMode ? localClock.restartLevel : restartLevel;
   const viewSkipLevel = localMode ? localClock.skipLevel : skipLevel;
   const viewApplyDurations = localMode ? localClock.applyLevelDurations : applyLiveLevelDurations;
+  const sharedStructure = structureWithLiveLevels(resolvedStructure, {
+    structureId: activeStructureId,
+    levels: liveLevels,
+  });
   const structure = localMode
     ? structureWithLiveLevels(resolvedStructure, localClock.snapshot ?? {
         structureId: resolvedStructure?.id ?? null,
         levels: undefined,
       })
-    : structureWithLiveLevels(resolvedStructure, {
-        structureId: activeStructureId,
-        levels: liveLevels,
-      });
+    : linkedTournamentId === boundTournament?.id
+      ? (activeStructure ?? sharedStructure)
+      : sharedStructure;
   const tournament = boundTournament;
   const hand = visibleHand(viewHand);
   const { remaining, registered } = tournamentPlayerCounts(tournament);

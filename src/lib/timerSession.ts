@@ -287,6 +287,18 @@ export function freezeTimerSnapshot(
   };
 }
 
+/**
+ * The shared row wins when it is a later edit, even if this phone's cached
+ * revision number is higher. A failed save used to leave the phone on an old
+ * level and make it ignore the laptop clock forever.
+ */
+export function shouldApplyRemoteTimer(local: TimerSnapshot, remote: TimerSnapshot): boolean {
+  if (remote.writeId === local.writeId) return false;
+  if (remote.revision > local.revision) return true;
+  if (remote.revision < local.revision) return remote.updatedAt > local.updatedAt;
+  return remote.updatedAt >= local.updatedAt;
+}
+
 export function readTimerSessionCache(): TimerSnapshot | null {
   try {
     const raw = safeLocalStorage.getItem(TIMER_SESSION_CACHE_KEY);
