@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tournament } from '../types/tournament';
-import { formatTournamentHeldOn, openTournaments, resolveTournamentForTimer, shouldKeepLiveTimer, usesSharedTournamentTimer } from './timerTournament';
+import { candidatePlayChoice, formatTournamentHeldOn, openTournaments, resolveTournamentForTimer, shouldKeepLiveTimer, timerLaunchFor, usesSharedTournamentTimer } from './timerTournament';
 import type { BlindStructure } from '../data/blindStructures';
 
 function event(id: string, startDate: string, startTime = '19:00', isClosed = false): Tournament {
@@ -145,5 +145,62 @@ describe('a running timer stays put', () => {
       linkedTournamentId: 'other',
       requestedLocal: false,
     })).toBe(true);
+  });
+});
+
+describe('timer role', () => {
+  it('opens another blinds-info clock as a preview and lets the lobby choose', () => {
+    expect(timerLaunchFor({
+      intent: 'ask',
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('candidate');
+    expect(timerLaunchFor({
+      intent: 'ask',
+      tournamentId: 'today',
+      linkedTournamentId: 'today',
+    })).toBe('shared');
+    expect(timerLaunchFor({
+      intent: 'main',
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('take-main');
+    expect(timerLaunchFor({
+      intent: 'side',
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('side');
+    expect(timerLaunchFor({
+      intent: 'side',
+      tournamentId: 'today',
+      linkedTournamentId: 'today',
+    })).toBe('shared');
+  });
+
+  it('asks on play only when a preview is not the floor clock', () => {
+    expect(candidatePlayChoice({
+      candidate: true,
+      running: false,
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('ask');
+    expect(candidatePlayChoice({
+      candidate: true,
+      running: false,
+      tournamentId: 'today',
+      linkedTournamentId: null,
+    })).toBe('adopt');
+    expect(candidatePlayChoice({
+      candidate: true,
+      running: true,
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('start');
+    expect(candidatePlayChoice({
+      candidate: false,
+      running: false,
+      tournamentId: 'other',
+      linkedTournamentId: 'today',
+    })).toBe('start');
   });
 });

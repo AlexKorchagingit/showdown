@@ -7,9 +7,44 @@ export const BLINDS_SETTINGS_ROUTE = '/admin/blinds/settings';
 /** Backup read when the live listener misses a pause or a saved ladder. */
 export const TIMER_SYNC_POLL_MS = 20_000;
 
-export function timerPathForTournament(tournamentId: string, local = false): string {
+export function timerPathForTournament(
+  tournamentId: string,
+  mode: boolean | 'local' | 'candidate' = false,
+): string {
   const path = `${TIMER_ROUTE}?tournament=${encodeURIComponent(tournamentId)}`;
-  return local ? `${path}&local=1` : path;
+  if (mode === true || mode === 'local') return `${path}&local=1`;
+  if (mode === 'candidate') return `${path}&candidate=1`;
+  return path;
+}
+
+export type TimerLaunch = 'shared' | 'candidate' | 'take-main' | 'side';
+
+/**
+ * Blinds info opens the floor clock, or a preview when another event already
+ * owns it. The lobby chooses main or side up front. Play on the preview is
+ * what swaps the two clocks.
+ */
+export function timerLaunchFor(input: {
+  intent: 'ask' | 'main' | 'side';
+  tournamentId: string;
+  linkedTournamentId: string | null;
+}): TimerLaunch {
+  const other = Boolean(input.linkedTournamentId) && input.linkedTournamentId !== input.tournamentId;
+  if (input.intent === 'side') return other ? 'side' : 'shared';
+  if (input.intent === 'main') return other ? 'take-main' : 'shared';
+  return other ? 'candidate' : 'shared';
+}
+
+/** Starting a blinds-info preview asks before it replaces the floor clock. */
+export function candidatePlayChoice(input: {
+  candidate: boolean;
+  running: boolean;
+  tournamentId: string | null;
+  linkedTournamentId: string | null;
+}): 'start' | 'ask' | 'adopt' {
+  if (!input.candidate || input.running) return 'start';
+  if (input.linkedTournamentId && input.linkedTournamentId !== input.tournamentId) return 'ask';
+  return 'adopt';
 }
 
 /**

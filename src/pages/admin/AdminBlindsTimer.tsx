@@ -26,7 +26,9 @@ import { useFinance } from '../../context/FinanceContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useTournaments } from '../../context/TournamentContext';
 import { useBindPokerTimer } from '../../hooks/useBindPokerTimer';
-import { resolveStructureForTournament, resolveTournamentForTimer, usesSharedTournamentTimer } from '../../lib/timerTournament';
+import { candidatePlayChoice, resolveStructureForTournament, resolveTournamentForTimer, timerPathForTournament, usesSharedTournamentTimer } from '../../lib/timerTournament';
+import { commitLocalTournamentTimer, writeSideTimer } from '../../lib/localTournamentTimer';
+import { TimerRoleModal } from '../../components/admin/TimerRoleModal';
 import { structureWithLiveLevels } from '../../lib/timerSession';
 import {
   breakComment,
@@ -127,6 +129,7 @@ export function AdminBlindsTimer() {
     skipLevel,
     adjustSeconds,
     linkedTournamentId,
+    installMainTimer,
     chipleaderId,
     setChipleader,
     chipleaderStack,
@@ -141,6 +144,7 @@ export function AdminBlindsTimer() {
   const [drawOpen, setDrawOpen] = useState(false);
   const [paceOpen, setPaceOpen] = useState(false);
   const [controlsOpen, setControlsOpen] = useState(false);
+  const [roleOpen, setRoleOpen] = useState(false);
   const controlsDeadline = useRef(0);
   const [fullscreen, setFullscreen] = useState(isAppFullscreen);
 
@@ -224,7 +228,8 @@ export function AdminBlindsTimer() {
   );
 
   const requestedLocal = searchParams.get('local') === '1' && Boolean(tournamentIdParam);
-  const followSharedClock = usesSharedTournamentTimer({
+  const candidate = searchParams.get('candidate') === '1' && Boolean(tournamentIdParam);
+  const followSharedClock = !candidate && usesSharedTournamentTimer({
     tournamentId: tournamentIdParam,
     linkedTournamentId,
     requestedLocal,
@@ -315,7 +320,7 @@ export function AdminBlindsTimer() {
     };
   }, [liveTournamentId, refreshParticipants]);
 
-  const localMode = requestedLocal && !followSharedClock;
+  const localMode = candidate || (requestedLocal && !followSharedClock);
   const localClock = useLocalTournamentTimer(
     localMode ? tournamentIdParam : null,
     localMode ? resolvedStructure : undefined,
@@ -328,6 +333,41 @@ export function AdminBlindsTimer() {
   const viewRestartLevel = localMode ? localClock.restartLevel : restartLevel;
   const viewSkipLevel = localMode ? localClock.skipLevel : skipLevel;
   const viewAdjustSeconds = localMode ? localClock.adjustSeconds : adjustSeconds;
+  const mainTimerTitle = tournaments.find((row) => row.id === linkedTournamentId)?.title ?? 'другой турнир';
+  const chooseTimerRole = (role: 'main' | 'side') => {
+    const snapshot = localClock.snapshot;
+    setRoleOpen(false);
+    if (!snapshot || !tournamentIdParam) return;
+    if (role === 'main') {
+      installMainTimer({ ...snapshot, isRunning: true });
+      navigate(timerPathForTournament(tournamentIdParam));
+      return;
+    }
+    writeSideTimer(commitLocalTournamentTimer(snapshot, { isRunning: true }));
+    navigate(timerPathForTournament(tournamentIdParam, 'local'));
+  };
+  const pressPlay = () => {
+    if (viewRunning) {
+      viewSetRunning(false);
+      return;
+    }
+    const choice = candidatePlayChoice({
+      candidate,
+      running: false,
+      tournamentId: tournamentIdParam,
+      linkedTournamentId,
+    });
+    if (choice === 'ask') {
+      setRoleOpen(true);
+      return;
+    }
+    if (choice === 'adopt' && localClock.snapshot && tournamentIdParam) {
+      installMainTimer({ ...localClock.snapshot, isRunning: true });
+      navigate(timerPathForTournament(tournamentIdParam));
+      return;
+    }
+    viewSetRunning(true);
+  };
   const viewApplyDurations = localMode ? localClock.applyLevelDurations : applyLiveLevelDurations;
   const sharedStructure = structureWithLiveLevels(resolvedStructure, {
     structureId: activeStructureId,
@@ -616,7 +656,7 @@ export function AdminBlindsTimer() {
             <h1 className="mt-1 text-center text-2xl font-black uppercase leading-tight tracking-wide text-[#D99962] wide:text-3xl">
               {eventTitle}
             </h1>
-            {localMode ? (
+            {requestedLocal ? (
               <p className="mt-1 text-center text-sm font-800 uppercase tracking-[0.12em] text-[#F2D8A7]">
                 Отдельный таймер
               </p>
@@ -839,7 +879,7 @@ export function AdminBlindsTimer() {
                   >
                     <SkipBack size={22} strokeWidth={2.2} />
                   </ControlButton>
-                  <ControlButton label={viewRunning ? 'Пауза' : 'Запустить'} onClick={pressControl(() => viewSetRunning(!viewRunning))}>
+                  <ControlButton label={viewRunning ? 'Пауза' : 'Запустить'} onClick={pressControl(pressPlay)}>
                     {viewRunning ? (
                       <Pause size={22} strokeWidth={2.2} fill="currentColor" />
                     ) : (
@@ -883,6 +923,17 @@ export function AdminBlindsTimer() {
         </div>
       </div>
 
+      {roleOpen ? (
+        <TimerRoleModal
+          title="Таймер"
+          body={`Как основной открыт таймер на турнир ${mainTimerTitle}. Сделать этот таймер основным или побочным?`}
+          primaryLabel="Основным"
+          secondaryLabel="Побочным"
+          onPrimary={() => chooseTimerRole('main')}
+          onSecondary={() => chooseTimerRole('side')}
+          onClose={() => setRoleOpen(false)}
+        />
+      ) : null}
       {drawOpen && <TimerDrawModal tournament={tournament} onClose={() => setDrawOpen(false)} />}
       {paceOpen && structure && finish ? (
         <BlindPaceModal
@@ -922,7 +973,7 @@ export function AdminBlindsTimer() {
                 <X size={16} style={{ color: '#A39B98' }} />
               </button>
             </div>
-            {localMode ? (
+            {requestedLocal ? (
               <div className="space-y-3">
                 <p className="text-[12px] font-700 leading-snug text-[#F2D8A7]">
                   Это отдельный таймер.
