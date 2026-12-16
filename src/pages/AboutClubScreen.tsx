@@ -6,11 +6,12 @@ import { CLUB_LEGAL_DOCUMENTS, type ClubLegalDocument } from '../data/legalDocum
 import { CLUB_PHOTOS, clubPhotoSrc } from '../data/clubPhotos';
 import { LegalImageModal } from '../components/LegalImageModal';
 
-type AboutTab = 'general' | 'legal';
+type AboutTab = 'general' | 'legal' | 'staff';
 
 const TABS: { id: AboutTab; label: string }[] = [
   { id: 'general', label: 'Общая информация' },
   { id: 'legal', label: 'Юр. инфо' },
+  { id: 'staff', label: 'Наши сотрудники' },
 ];
 
 const RULES = [
@@ -203,7 +204,7 @@ export function AboutClubScreen() {
         </div>
 
         <div
-          className="grid grid-cols-2 gap-1 p-1 rounded-2xl"
+          className="grid grid-cols-3 gap-1 p-1 rounded-2xl"
           style={{ background: '#1A1210', border: '1px solid rgba(255,255,255,0.06)' }}
           role="tablist"
           aria-label="Разделы о клубе"
@@ -215,9 +216,11 @@ export function AboutClubScreen() {
                 key={id}
                 type="button"
                 role="tab"
+                id={`about-tab-${id}`}
                 aria-selected={active}
+                aria-controls={`about-panel-${id}`}
                 onClick={() => setTab(id)}
-                className={`py-2.5 rounded-xl text-[11px] font-800 tracking-[0.08em] uppercase transition-all ${
+                className={`flex min-h-11 items-center justify-center rounded-xl px-1 py-2 text-center text-[10px] font-800 uppercase leading-tight tracking-[0.04em] transition-all ${
                   active ? 'text-[#0A0908]' : 'text-[#8c8c88]'
                 }`}
                 style={
@@ -248,7 +251,13 @@ export function AboutClubScreen() {
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
           >
-            {tab === 'general' ? <GeneralTab /> : <LegalTab />}
+            <div
+              role="tabpanel"
+              id={`about-panel-${tab}`}
+              aria-labelledby={`about-tab-${tab}`}
+            >
+              {tab === 'general' ? <GeneralTab /> : tab === 'legal' ? <LegalTab /> : null}
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>
