@@ -122,14 +122,24 @@ export function TournamentsPage() {
                     <TournamentCard tournament={tournament} onClick={handleCardClick} />
                   </div>
                 ))}
-                {remaining > 0 ? (
+                {remaining > FINISHED_PAGE_SIZE ? (
                   <button
                     type="button"
                     onClick={() => setFinishedVisible((count) => count + FINISHED_PAGE_SIZE)}
                     className="w-full mt-1 py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
                     style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.45)' }}
                   >
-                    {`Показать ещё ${Math.min(FINISHED_PAGE_SIZE, remaining)}`}
+                    Показать ещё 12
+                  </button>
+                ) : null}
+                {remaining > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setFinishedVisible(filtered.length)}
+                    className="w-full py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
+                    style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.28)' }}
+                  >
+                    Показать все
                   </button>
                 ) : null}
               </>
