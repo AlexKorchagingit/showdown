@@ -61,6 +61,7 @@ import {
   freezeTimerSnapshot,
   parseTimerSnapshot,
   readTimerSessionCache,
+  shouldApplyRemoteTimer,
   structureWithLiveLevels,
   timerPatchForSavedStructure,
   timerPatchForStructure,
@@ -269,9 +270,7 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
 
   const applyRemote = useCallback((snapshot: TimerSnapshot, silent: boolean) => {
     if (snapshot.writeId === lastWriteIdRef.current) return;
-    const local = stateRef.current.snapshot;
-    if (snapshot.revision < local.revision) return;
-    if (snapshot.revision === local.revision && snapshot.updatedAt < local.updatedAt) return;
+    if (!shouldApplyRemoteTimer(stateRef.current.snapshot, snapshot)) return;
     lastWriteIdRef.current = snapshot.writeId;
     writeTimerSessionCache(snapshot);
     dispatch({ type: 'commit', snapshot, now: Date.now(), silent });
@@ -342,6 +341,10 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
       if (document.visibilityState !== 'visible') return;
       pullTimer();
     }, TIMER_SYNC_POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pullTimer();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     let realtime: ReturnType<typeof supabase.channel> | null = null;
     realtime = supabase
@@ -359,6 +362,7 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       refreshTimerRef.current = () => {};
       window.removeEventListener('storage', onStorage);
+      document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(poll);
       if (persistTimerRef.current) window.clearTimeout(persistTimerRef.current);
       channel?.close();

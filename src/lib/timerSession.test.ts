@@ -4,6 +4,7 @@ import {
   emptyTimerSnapshot,
   freezeTimerSnapshot,
   parseTimerSnapshot,
+  shouldApplyRemoteTimer,
   structureWithLiveLevels,
   timerPatchForSavedStructure,
   timerPatchForStructure,
@@ -175,6 +176,49 @@ describe('structureWithLiveLevels', () => {
       levels: [{ ...playing(1), smallBlind: 250, bigBlind: 500, ante: 500 }],
     });
     expect(overlay?.levels[0]?.smallBlind).toBe(100);
+  });
+});
+
+describe('shouldApplyRemoteTimer', () => {
+  const local = freezeTimerSnapshot(emptyTimerSnapshot(), {
+    levelIndex: 2,
+    secondsLeft: 400,
+    isRunning: true,
+    levelDurations: [600, 600, 600],
+  }, 1_000);
+
+  it('follows a newer shared clock even when this phone has a higher revision', () => {
+    const remote = {
+      ...local,
+      writeId: 'laptop',
+      revision: local.revision - 1,
+      updatedAt: local.updatedAt + 5_000,
+      levelIndex: 6,
+    };
+    expect(shouldApplyRemoteTimer(local, remote)).toBe(true);
+  });
+
+  it('keeps an unsaved local edit that is newer than the server row', () => {
+    const remote = {
+      ...local,
+      writeId: 'server',
+      revision: local.revision - 1,
+      updatedAt: local.updatedAt - 5_000,
+      levelIndex: 0,
+    };
+    expect(shouldApplyRemoteTimer(local, remote)).toBe(false);
+  });
+
+  it('accepts a higher revision from the other screen', () => {
+    const remote = {
+      ...local,
+      writeId: 'laptop',
+      revision: local.revision + 1,
+      updatedAt: local.updatedAt - 1,
+      levelIndex: 4,
+    };
+    expect(shouldApplyRemoteTimer(local, remote)).toBe(true);
+    expect(shouldApplyRemoteTimer(local, { ...remote, writeId: local.writeId })).toBe(false);
   });
 });
 

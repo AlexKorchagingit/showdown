@@ -26,6 +26,19 @@ export function shouldKeepLiveTimer(input: {
     && input.nextTournamentId !== input.liveTournamentId;
 }
 
+/**
+ * Opening this event follows the floor clock once the shared session is that
+ * event. A private clock stays only while another tournament still owns it.
+ */
+export function usesSharedTournamentTimer(input: {
+  tournamentId: string | null;
+  linkedTournamentId: string | null;
+  requestedLocal: boolean;
+}): boolean {
+  if (!input.requestedLocal) return true;
+  return Boolean(input.tournamentId) && input.tournamentId === input.linkedTournamentId;
+}
+
 export function timerPathForStructure(structureId: string): string {
   return `${TIMER_ROUTE}?structure=${encodeURIComponent(structureId)}`;
 }

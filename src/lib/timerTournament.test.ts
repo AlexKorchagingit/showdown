@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tournament } from '../types/tournament';
-import { formatTournamentHeldOn, openTournaments, resolveTournamentForTimer, shouldKeepLiveTimer } from './timerTournament';
+import { formatTournamentHeldOn, openTournaments, resolveTournamentForTimer, shouldKeepLiveTimer, usesSharedTournamentTimer } from './timerTournament';
 import type { BlindStructure } from '../data/blindStructures';
 
 function event(id: string, startDate: string, startTime = '19:00', isClosed = false): Tournament {
@@ -127,5 +127,23 @@ describe('a running timer stays put', () => {
       nextTournamentId: 'other',
       isRunning: false,
     })).toBe(false);
+  });
+
+  it('joins the floor clock when this event already owns the session', () => {
+    expect(usesSharedTournamentTimer({
+      tournamentId: 'today',
+      linkedTournamentId: 'today',
+      requestedLocal: true,
+    })).toBe(true);
+    expect(usesSharedTournamentTimer({
+      tournamentId: 'today',
+      linkedTournamentId: 'other',
+      requestedLocal: true,
+    })).toBe(false);
+    expect(usesSharedTournamentTimer({
+      tournamentId: 'today',
+      linkedTournamentId: 'other',
+      requestedLocal: false,
+    })).toBe(true);
   });
 });
