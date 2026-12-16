@@ -1,5 +1,9 @@
-import type { BlindLevel, BlindStructure } from '../data/blindStructures';
-import { durationSeconds } from '../data/blindStructures';
+import {
+  durationSeconds,
+  type BlindLevel,
+  type BlindStructure,
+  type LevelListChange,
+} from '../data/blindStructures';
 import type { HandOfDay } from './pokerCards';
 import { safeLocalStorage } from './safeStorage';
 import {
@@ -9,6 +13,7 @@ import {
   emptyTimerSnapshot,
   freezeTimerSnapshot,
   parseTimerSnapshot,
+  timerPatchForSavedStructure,
   type TimerSnapshot,
 } from './timerSession';
 
@@ -37,6 +42,33 @@ export function writeSideTimer(snapshot: TimerSnapshot): void {
 export function removeLocalTournamentTimer(tournamentId: string): void {
   safeLocalStorage.removeItem(storageKey(tournamentId));
   if (readSideTimerId() === tournamentId) safeLocalStorage.removeItem(SIDE_TIMER_ID_KEY);
+}
+
+/** The side clock is running for this event, including time elapsed since the last save. */
+export function sideTimerIsRunning(tournamentId: string | null, nowMs = Date.now()): boolean {
+  if (!tournamentId || readSideTimerId() !== tournamentId) return false;
+  const snapshot = readLocalTournamentTimer(tournamentId);
+  if (!snapshot) return false;
+  return computeLiveClock(snapshot, nowMs).isRunning;
+}
+
+/**
+ * A saved ladder reaches the side clock when that clock uses this structure.
+ * The floor session is left alone: this only rewrites the private snapshot.
+ */
+export function patchSideTimerForStructure(
+  structure: BlindStructure,
+  change?: LevelListChange,
+  nowMs = Date.now(),
+  mainTournamentId: string | null = null,
+): void {
+  const sideId = readSideTimerId();
+  if (!sideId || sideId === mainTournamentId) return;
+  const local = readLocalTournamentTimer(sideId);
+  if (!local || local.structureId !== structure.id) return;
+  const patch = timerPatchForSavedStructure(local, structure, change, nowMs);
+  if (!patch) return;
+  writeSideTimer(freezeTimerSnapshot(local, patch, nowMs));
 }
 
 export function readLocalTournamentTimer(tournamentId: string): TimerSnapshot | null {

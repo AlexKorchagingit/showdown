@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { BlindLevel, BlindStructure } from '../data/blindStructures';
 import type { HandOfDay } from '../lib/pokerCards';
+import { playLevelUp } from '../lib/blindsAudio';
 import { normalizeHandCards } from '../lib/pokerCards';
 import {
   commitLocalTournamentTimer,
@@ -47,6 +48,18 @@ export function useLocalTournamentTimer(
   }, []);
 
   const clock = snapshot ? computeLiveClock(snapshot, now) : null;
+  const levelRef = useRef<number | null>(null);
+  const liveLevel = clock?.levelIndex ?? null;
+  useEffect(() => {
+    if (liveLevel == null) {
+      levelRef.current = null;
+      return;
+    }
+    const previous = levelRef.current;
+    levelRef.current = liveLevel;
+    if (previous == null || liveLevel <= previous) return;
+    playLevelUp();
+  }, [liveLevel]);
 
   const setRunning = useCallback((value: boolean) => {
     commit({ isRunning: value });
@@ -89,6 +102,21 @@ export function useLocalTournamentTimer(
     commit({ handOfDay: { on: hand.on, cards: normalizeHandCards(hand.cards) } });
   }, [commit]);
 
+  const setChipleader = useCallback((userId: string | null) => {
+    setSnapshot((current) => {
+      if (!current) return current;
+      return commitLocalTournamentTimer(current, {
+        chipleaderId: userId,
+        chipleaderStack: userId === current.chipleaderId ? current.chipleaderStack : null,
+      });
+    });
+    setNow(Date.now());
+  }, []);
+
+  const setChipleaderStack = useCallback((value: number | null) => {
+    commit({ chipleaderStack: value });
+  }, [commit]);
+
   const applyLevelDurations = useCallback((levels: BlindLevel[]) => {
     if (!snapshot || !structure) return false;
     const live = computeLiveClock(snapshot);
@@ -115,6 +143,8 @@ export function useLocalTournamentTimer(
     adjustSeconds,
     skipLevel,
     setHandOfDay,
+    setChipleader,
+    setChipleaderStack,
     applyLevelDurations,
   };
 }

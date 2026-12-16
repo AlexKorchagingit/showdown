@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tournament } from '../types/tournament';
-import { candidatePlayChoice, formatTournamentHeldOn, openTournaments, resolveTournamentForTimer, shouldKeepLiveTimer, timerLaunchFor, usesSharedTournamentTimer } from './timerTournament';
+import { candidatePlayChoice, formatTournamentHeldOn, openTournaments, resolveStructureForTournament, resolveTournamentForTimer, shouldKeepLiveTimer, timerLaunchFor, timerViewMode, usesSharedTournamentTimer, visibleTimerMark } from './timerTournament';
 import type { BlindStructure } from '../data/blindStructures';
 
 function event(id: string, startDate: string, startTime = '19:00', isClosed = false): Tournament {
@@ -105,6 +105,25 @@ describe('resolveTournamentForTimer', () => {
     expect(resolveTournamentForTimer(ladder, [other, chill], null)?.id).toBe('chill');
   });
 
+  it('gives each open event its own ladder', () => {
+    const phoenix = structure('bs-phoenix', 'Phoenix');
+    const standard = structure('bs-standard', 'Standard');
+    const evening = {
+      ...event('evening', '2026-12-17', '19:00'),
+      title: 'Вечер',
+      blindStructure: 'Phoenix',
+      blindStructureId: 'bs-phoenix',
+    };
+    const day = {
+      ...event('day', '2026-12-17', '14:00'),
+      title: 'День',
+      blindStructure: 'Standard',
+      blindStructureId: 'bs-standard',
+    };
+    expect(resolveStructureForTournament(evening, [phoenix, standard])?.id).toBe('bs-phoenix');
+    expect(resolveStructureForTournament(day, [phoenix, standard])?.id).toBe('bs-standard');
+  });
+
   it('does not clear a link when the tournament list has not loaded yet', () => {
     expect(resolveTournamentForTimer(structure('bs-phoenix', 'Phoenix'), [], 'phoenix')).toBeUndefined();
   });
@@ -202,5 +221,65 @@ describe('timer role', () => {
       tournamentId: 'other',
       linkedTournamentId: 'today',
     })).toBe('start');
+  });
+
+  it('does not paint a running floor clock onto the other event', () => {
+    expect(timerViewMode({
+      tournamentId: 'day',
+      linkedTournamentId: 'evening',
+      requestedLocal: false,
+      requestedCandidate: false,
+      mainRunning: true,
+    })).toBe('candidate');
+    expect(timerViewMode({
+      tournamentId: 'day',
+      linkedTournamentId: 'evening',
+      requestedLocal: true,
+      requestedCandidate: false,
+      mainRunning: true,
+    })).toBe('local');
+    expect(timerViewMode({
+      tournamentId: 'evening',
+      linkedTournamentId: 'evening',
+      requestedLocal: false,
+      requestedCandidate: false,
+      mainRunning: true,
+    })).toBe('shared');
+  });
+
+  it('marks the floor clock and the side clock on different tournaments', () => {
+    const both = {
+      mainTournamentId: 'evening',
+      mainRunning: true,
+      localSideTournamentId: 'day',
+      localSideRunning: true,
+      remoteSideTournamentId: null,
+      remoteSideRunning: false,
+      remoteFresh: false,
+    };
+    expect(visibleTimerMark({ ...both, tournamentId: 'evening' })).toBe('main');
+    expect(visibleTimerMark({ ...both, tournamentId: 'day' })).toBe('side');
+    expect(visibleTimerMark({
+      ...both,
+      tournamentId: 'day',
+      remoteFresh: true,
+      remoteSideTournamentId: 'day',
+      remoteSideRunning: false,
+    })).toBeNull();
+    expect(visibleTimerMark({
+      ...both,
+      tournamentId: 'day',
+      localSideTournamentId: 'stale',
+      remoteFresh: true,
+      remoteSideTournamentId: 'day',
+      remoteSideRunning: true,
+    })).toBe('side');
+    expect(visibleTimerMark({
+      ...both,
+      tournamentId: 'stale',
+      remoteFresh: true,
+      remoteSideTournamentId: 'day',
+      remoteSideRunning: true,
+    })).toBeNull();
   });
 });

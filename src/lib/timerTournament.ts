@@ -74,6 +74,57 @@ export function usesSharedTournamentTimer(input: {
   return Boolean(input.tournamentId) && input.tournamentId === input.linkedTournamentId;
 }
 
+/**
+ * Which clock this URL paints.
+ * A running floor clock stays on its own ladder: another event opens as a
+ * preview instead of borrowing that level index.
+ */
+export function timerViewMode(input: {
+  tournamentId: string | null;
+  linkedTournamentId: string | null;
+  requestedLocal: boolean;
+  requestedCandidate: boolean;
+  mainRunning: boolean;
+}): 'shared' | 'local' | 'candidate' {
+  const otherRunning = Boolean(
+    input.tournamentId
+    && input.linkedTournamentId
+    && input.linkedTournamentId !== input.tournamentId
+    && input.mainRunning,
+  );
+  if (input.requestedCandidate || (otherRunning && !input.requestedLocal)) return 'candidate';
+  const follow = usesSharedTournamentTimer({
+    tournamentId: input.tournamentId,
+    linkedTournamentId: input.linkedTournamentId,
+    requestedLocal: input.requestedLocal,
+  });
+  if (input.requestedLocal && !follow) return 'local';
+  return 'shared';
+}
+
+export const SIDE_TIMER_MARK_STALE_MS = 8_000;
+
+/** Cashier mark: the floor clock and the one side clock never share a tournament. */
+export function visibleTimerMark(input: {
+  tournamentId: string;
+  mainTournamentId: string | null;
+  mainRunning: boolean;
+  localSideTournamentId: string | null;
+  localSideRunning: boolean;
+  remoteSideTournamentId: string | null;
+  remoteSideRunning: boolean;
+  remoteFresh: boolean;
+}): 'main' | 'side' | null {
+  if (input.mainRunning && input.mainTournamentId === input.tournamentId) return 'main';
+  if (input.mainTournamentId === input.tournamentId) return null;
+  if (input.remoteFresh && input.remoteSideTournamentId) {
+    if (!input.remoteSideRunning) return null;
+    return input.remoteSideTournamentId === input.tournamentId ? 'side' : null;
+  }
+  if (input.localSideRunning && input.localSideTournamentId === input.tournamentId) return 'side';
+  return null;
+}
+
 export function timerPathForStructure(structureId: string): string {
   return `${TIMER_ROUTE}?structure=${encodeURIComponent(structureId)}`;
 }

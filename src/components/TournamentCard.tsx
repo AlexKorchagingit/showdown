@@ -12,6 +12,8 @@ interface Props {
   tournament: Tournament;
   onClick: (tournament: Tournament) => void;
   timerRunning?: boolean;
+  /** The one private clock, shown instead of the floor badge. */
+  timerSeparate?: boolean;
   /** Finance list: still playing / checked in, same as the cashier. */
   cashierCounts?: boolean;
 }
@@ -22,7 +24,13 @@ function occupiedSeatsClass(occupiedSeats: number): string {
   return 'text-white';
 }
 
-export function TournamentCard({ tournament, onClick, timerRunning = false, cashierCounts = false }: Props) {
+export function TournamentCard({
+  tournament,
+  onClick,
+  timerRunning = false,
+  timerSeparate = false,
+  cashierCounts = false,
+}: Props) {
   const { title, startDate, startTime, totalSeats, participants } = tournament;
   const { clubUsers } = useUser();
   const cashier = tournamentPlayerCounts(tournament);
@@ -107,9 +115,9 @@ export function TournamentCard({ tournament, onClick, timerRunning = false, cash
         className="absolute z-20 bottom-3 right-3 pointer-events-none text-white/30"
       />
 
-      {timerRunning ? (
+      {timerRunning || timerSeparate ? (
         <div className="absolute z-30 top-3 right-3">
-          <TimerRunningBadge />
+          <TimerRunningBadge separate={!timerRunning && timerSeparate} />
         </div>
       ) : null}
     </button>

@@ -7,7 +7,7 @@ import { FetchErrorCard } from '../../components/FetchErrorCard';
 import { useTournaments } from '../../context/TournamentContext';
 import { useFinance } from '../../context/FinanceContext';
 import { useUser } from '../../context/UserContext';
-import { useBlinds } from '../../context/BlindsContext';
+import { useTimerMarks } from '../../hooks/useTimerMarks';
 import { TRANSACTION_STATUS_LABEL, TRANSACTION_TYPE_LABEL } from '../../types/finance';
 import type { Transaction, TransactionType } from '../../types/finance';
 import { DebtPaymentModal } from '../../components/admin/DebtPaymentModal';
@@ -180,7 +180,7 @@ export function AdminTournamentFinance() {
   const { tournaments, updateTournament, isLoading, loadError, fetchTournaments, refreshParticipants,
     personnelRosters, personnelCommand, isPersonnelPending, savePlayedClock } = useTournaments();
   const { account, clubUsers } = useUser();
-  const { isRunning, linkedTournamentId } = useBlinds();
+  const markFor = useTimerMarks();
   const {
     transactions,
     isLoading: financeLoading,
@@ -708,7 +708,8 @@ export function AdminTournamentFinance() {
           <h2 className="text-[13px] font-600 uppercase tracking-wide truncate" style={{ color: '#D99962' }}>
             {tournament.title}
           </h2>
-          {isRunning && linkedTournamentId === tournament.id ? <TimerRunningBadge /> : null}
+          {markFor(tournament.id) === 'main' ? <TimerRunningBadge /> : null}
+          {markFor(tournament.id) === 'side' ? <TimerRunningBadge separate /> : null}
         </div>
 
         <p

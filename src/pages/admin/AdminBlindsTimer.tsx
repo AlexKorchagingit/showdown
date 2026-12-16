@@ -26,8 +26,9 @@ import { useFinance } from '../../context/FinanceContext';
 import { useProfile } from '../../context/ProfileContext';
 import { useTournaments } from '../../context/TournamentContext';
 import { useBindPokerTimer } from '../../hooks/useBindPokerTimer';
-import { candidatePlayChoice, resolveStructureForTournament, resolveTournamentForTimer, timerPathForTournament, usesSharedTournamentTimer } from '../../lib/timerTournament';
+import { candidatePlayChoice, resolveStructureForTournament, resolveTournamentForTimer, timerPathForTournament, timerViewMode } from '../../lib/timerTournament';
 import { commitLocalTournamentTimer, writeSideTimer } from '../../lib/localTournamentTimer';
+import { publishSideTimer } from '../../lib/sideTimerPresence';
 import { TimerRoleModal } from '../../components/admin/TimerRoleModal';
 import { structureWithLiveLevels } from '../../lib/timerSession';
 import {
@@ -61,7 +62,7 @@ import {
 import { isTeamBattleEvent, teamPrizeAtPlace } from '../../lib/teamBattle';
 import { timerStageFor, timerStageTransform } from '../../lib/timerStage';
 import { visibleHand } from '../../lib/pokerCards';
-import { HandOfDayCards, HandOfDayPicker } from '../../components/HandOfDay';
+import { HandOfDayCards } from '../../components/HandOfDay';
 import { bossPlayers, isBossEvent } from '../../lib/bossFormat';
 import { useWinterTheme } from '../../context/WinterThemeContext';
 import { Snowfall } from '../../components/winter/Snowfall';
@@ -228,12 +229,15 @@ export function AdminBlindsTimer() {
   );
 
   const requestedLocal = searchParams.get('local') === '1' && Boolean(tournamentIdParam);
-  const candidate = searchParams.get('candidate') === '1' && Boolean(tournamentIdParam);
-  const followSharedClock = !candidate && usesSharedTournamentTimer({
+  const viewMode = timerViewMode({
     tournamentId: tournamentIdParam,
     linkedTournamentId,
     requestedLocal,
+    requestedCandidate: searchParams.get('candidate') === '1' && Boolean(tournamentIdParam),
+    mainRunning: isRunning,
   });
+  const candidate = viewMode === 'candidate';
+  const followSharedClock = viewMode === 'shared';
 
   useEffect(() => {
     if (!timerReady) return;
@@ -369,6 +373,14 @@ export function AdminBlindsTimer() {
     viewSetRunning(true);
   };
   const viewApplyDurations = localMode ? localClock.applyLevelDurations : applyLiveLevelDurations;
+  const viewChipleaderId = localMode ? (localClock.snapshot?.chipleaderId ?? null) : chipleaderId;
+  const viewChipleaderStack = localMode ? (localClock.snapshot?.chipleaderStack ?? null) : chipleaderStack;
+  useEffect(() => {
+    if (viewMode !== 'local' || !tournamentIdParam) return;
+    publishSideTimer(tournamentIdParam, viewRunning);
+    const timer = window.setInterval(() => publishSideTimer(tournamentIdParam, viewRunning), 2000);
+    return () => window.clearInterval(timer);
+  }, [tournamentIdParam, viewMode, viewRunning]);
   const sharedStructure = structureWithLiveLevels(resolvedStructure, {
     structureId: activeStructureId,
     levels: liveLevels,
@@ -403,7 +415,7 @@ export function AdminBlindsTimer() {
     financeLoading && transactions.length === 0 ? '' : timerVisitLine(chipTotals);
   const avgBigBlinds = stackInBigBlinds(avgStack, effectiveBigBlind(structure?.levels, viewLevelIndex));
   const seated = remainingPlayers(tournament);
-  const chipleader = seated.find((p) => p.id === chipleaderId) ?? null;
+  const chipleader = seated.find((p) => p.id === viewChipleaderId) ?? null;
   const eventTitle = tournament?.title ?? structure?.name ?? '';
 
   const timeToNextBreak = useMemo(
@@ -642,7 +654,7 @@ export function AdminBlindsTimer() {
                     {chipleader.nickname}
                   </p>
                   <FitText maxPx={32} className="text-[#D99962]">
-                    {chipleaderStack != null ? chipleaderStack.toLocaleString('ru-RU') : '—'}
+                    {viewChipleaderStack != null ? viewChipleaderStack.toLocaleString('ru-RU') : '—'}
                   </FitText>
                 </section>
               </div>
@@ -656,7 +668,7 @@ export function AdminBlindsTimer() {
             <h1 className="mt-1 text-center text-2xl font-black uppercase leading-tight tracking-wide text-[#D99962] wide:text-3xl">
               {eventTitle}
             </h1>
-            {requestedLocal ? (
+            {viewMode === 'local' ? (
               <p className="mt-1 text-center text-sm font-800 uppercase tracking-[0.12em] text-[#F2D8A7]">
                 Отдельный таймер
               </p>
@@ -973,13 +985,18 @@ export function AdminBlindsTimer() {
                 <X size={16} style={{ color: '#A39B98' }} />
               </button>
             </div>
-            {requestedLocal ? (
-              <div className="space-y-3">
-                <p className="text-[12px] font-700 leading-snug text-[#F2D8A7]">
-                  Это отдельный таймер.
-                </p>
-                <HandOfDayPicker hand={localClock.handOfDay} onChange={localClock.setHandOfDay} />
-              </div>
+            {localMode ? (
+              <TimerSessionFields
+                binding={{
+                  tournamentId: tournamentIdParam,
+                  chipleaderId: localClock.snapshot?.chipleaderId ?? null,
+                  chipleaderStack: localClock.snapshot?.chipleaderStack ?? null,
+                  handOfDay: localClock.handOfDay,
+                  setChipleader: localClock.setChipleader,
+                  setChipleaderStack: localClock.setChipleaderStack,
+                  setHandOfDay: localClock.setHandOfDay,
+                }}
+              />
             ) : (
               <TimerSessionFields />
             )}

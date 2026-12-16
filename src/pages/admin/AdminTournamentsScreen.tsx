@@ -15,6 +15,7 @@ import { OverlayPlanner } from '../../components/admin/OverlayPlanner';
 import { asset } from '../../lib/assets';
 import { DEFAULT_TOTAL_SEATS, type Tournament } from '../../types/tournament';
 import { useBlinds } from '../../context/BlindsContext';
+import { useTimerMarks } from '../../hooks/useTimerMarks';
 
 type Tab = 'all' | 'create';
 
@@ -213,7 +214,7 @@ function CreateTournamentForm({ onCreated }: { onCreated: (id: string) => void }
 export function AdminTournamentsScreen() {
   const navigate = useNavigate();
   const { tournaments } = useTournaments();
-  const { isRunning, linkedTournamentId } = useBlinds();
+  const markFor = useTimerMarks();
   const [tab, setTab] = useState<Tab>('all');
   const [exportOpen, setExportOpen] = useState(false);
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -309,7 +310,8 @@ export function AdminTournamentsScreen() {
                   >
                     <TournamentCard
                       tournament={tournament}
-                      timerRunning={isRunning && linkedTournamentId === tournament.id}
+                      timerRunning={markFor(tournament.id) === 'main'}
+                      timerSeparate={markFor(tournament.id) === 'side'}
                       onClick={(t) => navigate(`/admin/tournaments/${t.id}`)}
                     />
                   </div>

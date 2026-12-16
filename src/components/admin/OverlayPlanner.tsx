@@ -3,7 +3,7 @@ import { CompactHeader } from '../CompactHeader';
 import { TournamentCard } from '../TournamentCard';
 import { useTournaments } from '../../context/TournamentContext';
 import { useFinance } from '../../context/FinanceContext';
-import { useBlinds } from '../../context/BlindsContext';
+import { useTimerMarks } from '../../hooks/useTimerMarks';
 import { isFinalDrawEvent } from '../../lib/finalDraw';
 import { compareByStart, isFinished, isHidden } from '../../lib/tournamentStatus';
 import {
@@ -125,7 +125,7 @@ function nightLine(people: number, rebuys: number, addons: number): string {
 
 export function OverlayPlanner({ onClose }: { onClose: () => void }) {
   const { tournaments } = useTournaments();
-  const { isRunning, linkedTournamentId } = useBlinds();
+  const markFor = useTimerMarks();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = tournaments.find((row) => row.id === selectedId) ?? null;
 
@@ -159,7 +159,8 @@ export function OverlayPlanner({ onClose }: { onClose: () => void }) {
               >
                 <TournamentCard
                   tournament={tournament}
-                  timerRunning={isRunning && linkedTournamentId === tournament.id}
+                  timerRunning={markFor(tournament.id) === 'main'}
+                  timerSeparate={markFor(tournament.id) === 'side'}
                   onClick={(row) => setSelectedId(row.id)}
                 />
               </div>

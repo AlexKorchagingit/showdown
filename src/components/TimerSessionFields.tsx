@@ -4,6 +4,7 @@ import { useBlinds } from '../context/BlindsContext';
 import { useFinance } from '../context/FinanceContext';
 import { useTournaments } from '../context/TournamentContext';
 import { timerChipTotals, timerVisitLine, type TimerChipTotals } from '../lib/chipStacks';
+import type { HandOfDay } from '../lib/pokerCards';
 import { remainingPlayers } from '../lib/tournamentStats';
 
 const FIELD_CLASS =
@@ -30,26 +31,34 @@ function formula(totals: TimerChipTotals): string {
   return `(${parts.join(' + ')}) ÷ ${totals.stackPlayers} в игре`;
 }
 
+export type TimerSessionBinding = {
+  tournamentId: string | null;
+  chipleaderId: string | null;
+  chipleaderStack: number | null;
+  handOfDay?: HandOfDay;
+  setChipleader: (userId: string | null) => void;
+  setChipleaderStack: (value: number | null) => void;
+  setHandOfDay: (hand: HandOfDay) => void;
+};
+
 /** Chipleader picker plus the cashier-derived rebuy count and average stack. */
-export function TimerSessionFields() {
+export function TimerSessionFields({ binding }: { binding?: TimerSessionBinding } = {}) {
   const { tournaments } = useTournaments();
   const { transactions, isLoading: financeLoading, loadError: financeError } = useFinance();
-  const {
-    activeStructure,
-    chipleaderId,
-    linkedTournamentId,
-    setChipleader,
-    chipleaderStack,
-    setChipleaderStack,
-    handOfDay,
-    setHandOfDay,
-  } = useBlinds();
+  const blinds = useBlinds();
+  const chipleaderId = binding ? binding.chipleaderId : blinds.chipleaderId;
+  const chipleaderStack = binding ? binding.chipleaderStack : blinds.chipleaderStack;
+  const handOfDay = binding ? binding.handOfDay : blinds.handOfDay;
+  const setChipleader = binding ? binding.setChipleader : blinds.setChipleader;
+  const setChipleaderStack = binding ? binding.setChipleaderStack : blinds.setChipleaderStack;
+  const setHandOfDay = binding ? binding.setHandOfDay : blinds.setHandOfDay;
+  const tournamentId = binding ? binding.tournamentId : blinds.linkedTournamentId;
 
-  const tournament = tournaments.find((row) => row.id === linkedTournamentId);
+  const tournament = tournaments.find((row) => row.id === tournamentId);
   const remaining = remainingPlayers(tournament);
   const totals = useMemo(
-    () => timerChipTotals(tournament, activeStructure, transactions),
-    [tournament, activeStructure, transactions],
+    () => timerChipTotals(tournament, blinds.activeStructure, transactions),
+    [tournament, blinds.activeStructure, transactions],
   );
 
   return (
@@ -58,7 +67,7 @@ export function TimerSessionFields() {
       style={{ background: '#2A211D', border: '1px solid rgba(217,153,98,0.22)' }}
     >
       <p className="text-[11px] font-800 uppercase tracking-[0.16em]" style={{ color: '#F2D8A7' }}>
-        Сессия текущего таймера
+        {binding ? 'Сессия отдельного таймера' : 'Сессия текущего таймера'}
       </p>
 
       {tournament ? (
