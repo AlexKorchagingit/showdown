@@ -7,7 +7,7 @@ import { useProfile } from '../context/ProfileContext';
 import { useUser } from '../context/UserContext';
 import { useFullTournamentRosters, useTournaments } from '../context/TournamentContext';
 import type { RatingPlayer } from '../types/player';
-import { clubRatingPlayers } from '../lib/clubRating';
+import { attendedRatingPlayers, clubRatingPlayers } from '../lib/clubRating';
 import { useWinterTheme } from '../context/WinterThemeContext';
 import {
   readRatingView,
@@ -74,7 +74,7 @@ function findCurrentEntry(
       won: 0,
       knockouts: 0,
     },
-    rank: players.length + 1,
+    rank: 0,
   };
 }
 
@@ -121,7 +121,7 @@ function PlayerRow({
   activeColumn: MetricColumn;
   sticky?: boolean;
 }) {
-  const isTop3 = rank <= 3;
+  const isTop3 = rank >= 1 && rank <= 3;
   const glowColor = isTop3 ? TOP3_GLOW[rank] : null;
   const frost = useWinterTheme().enabled && rank === 1;
 
@@ -159,8 +159,8 @@ function PlayerRow({
             className="pointer-events-none absolute inset-x-3 top-0 z-20 h-1.5 rounded-b-full bg-white/80"
           />
         ) : null}
-        <span className={`w-7 shrink-0 text-center font-800 leading-none text-[18px] ${rankClassName(rank)}`}>
-          {rank}
+        <span className={`w-7 shrink-0 text-center font-800 leading-none text-[18px] ${rank > 0 ? rankClassName(rank) : 'text-white/70'}`}>
+          {rank > 0 ? rank : '—'}
         </span>
 
         <PlayerAvatar
@@ -245,11 +245,11 @@ export function RatingPage() {
 
   const players = useMemo(
     () =>
-      clubRatingPlayers(
+      attendedRatingPlayers(clubRatingPlayers(
         clubUsers,
         tournaments,
         activeTab === 'seasonal' ? selectedMonth : undefined,
-      ),
+      )),
     [clubUsers, tournaments, activeTab, selectedMonth],
   );
 

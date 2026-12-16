@@ -17,7 +17,7 @@ import { useWinterTheme } from '../context/WinterThemeContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useProfile } from '../context/ProfileContext';
 import { useUser } from '../context/UserContext';
-import { clubRatingPlayers } from '../lib/clubRating';
+import { attendedRatingPlayers, clubRatingPlayers } from '../lib/clubRating';
 import type { RatingPlayer } from '../types/player';
 import type { Tournament } from '../types/tournament';
 
@@ -370,11 +370,11 @@ function RatingSection({ onNavigate }: { onNavigate: () => void }) {
   const { userId, clubUsers } = useUser();
   const { tournaments } = useTournaments();
   useFullTournamentRosters();
-  const players = clubRatingPlayers(clubUsers, tournaments, new Date().getMonth());
+  const players = attendedRatingPlayers(clubRatingPlayers(clubUsers, tournaments, new Date().getMonth()));
   const podium = podiumLayout(players);
   const meIndex = players.findIndex((player) => player.id === userId);
   const me = meIndex >= 0 ? players[meIndex] : null;
-  const meRank = meIndex >= 0 ? meIndex + 1 : players.length + 1;
+  const meRank = meIndex >= 0 ? meIndex + 1 : null;
 
   return (
     <div className="space-y-4">
@@ -400,7 +400,7 @@ function RatingSection({ onNavigate }: { onNavigate: () => void }) {
         }}
       >
         <span className="text-[14px] font-800 w-10 shrink-0" style={{ color: '#D99962' }}>
-          #{meRank}
+          {meRank != null ? `#${meRank}` : '—'}
         </span>
         <PlayerAvatar src={equippedAvatar} playerId="me" nickname={nickname} size="md" className="w-10 h-10" />
         <div className="flex-1 min-w-0">

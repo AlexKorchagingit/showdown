@@ -15,7 +15,7 @@ import {
   equippedCharForPlayer,
 } from '../lib/playerCharacter';
 import { formatBirthDate, resolvePublicProfile, type PublicProfileStats } from '../lib/playerName';
-import { clubRatingPlayers } from '../lib/clubRating';
+import { attendedRatingPlayers, clubRatingPlayers } from '../lib/clubRating';
 import { collectPlayerGameHistory, computePlayerAdminStats, playerWinHistory, summarizePlayerGameHistory } from '../lib/playerAnalytics';
 import { isActiveTransaction } from '../lib/transactionVoid';
 import { AdminPlayerStats } from '../components/admin/AdminPlayerStats';
@@ -135,7 +135,7 @@ export function ProfilePage() {
 
   const ratingPlace = useMemo(() => {
     if (!subjectUserId) return null;
-    const ranked = clubRatingPlayers(clubUsers, tournaments);
+    const ranked = attendedRatingPlayers(clubRatingPlayers(clubUsers, tournaments));
     const index = ranked.findIndex((player) => player.id === subjectUserId);
     return index >= 0 ? index + 1 : null;
   }, [clubUsers, tournaments, subjectUserId]);

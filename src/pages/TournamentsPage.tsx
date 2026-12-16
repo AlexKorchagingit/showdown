@@ -10,12 +10,14 @@ import { FetchErrorCard } from '../components/FetchErrorCard';
 type Tab = 'upcoming' | 'finished';
 
 const TAB_ORDER: Tab[] = ['upcoming', 'finished'];
+const FINISHED_PAGE_SIZE = 12;
 
 export function TournamentsPage() {
   const { tournaments, isLoading, loadError, fetchTournaments } = useTournaments();
   const navigate        = useNavigate();
 
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
+  const [finishedVisible, setFinishedVisible] = useState(FINISHED_PAGE_SIZE);
 
   // Track slide direction when switching tabs
   const directionRef = useRef<number>(1);
@@ -35,6 +37,8 @@ export function TournamentsPage() {
     .filter((t) => !isHidden(t))
     .filter((t) => (activeTab === 'upcoming' ? !isFinished(t) : isFinished(t)))
     .sort((a, b) => (activeTab === 'upcoming' ? compareByStart(a, b) : compareByStart(b, a)));
+  const shown = activeTab === 'finished' ? filtered.slice(0, finishedVisible) : filtered;
+  const remaining = activeTab === 'finished' ? Math.max(0, filtered.length - shown.length) : 0;
 
   return (
     <div className="flex flex-col h-full bg-obsidian">
@@ -97,7 +101,7 @@ export function TournamentsPage() {
               </div>
             ) : loadError && filtered.length === 0 ? (
               <FetchErrorCard message={loadError} onRetry={() => void fetchTournaments()} />
-            ) : filtered.length === 0 ? (
+            ) : shown.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 gap-3">
                 <span className="text-4xl opacity-10 text-white">♠</span>
                 <p className="text-[13px] font-500" style={{ color: '#6B6360' }}>
@@ -105,19 +109,30 @@ export function TournamentsPage() {
                 </p>
               </div>
             ) : (
-              filtered.map((tournament) => (
-                /* Dim finished cards */
-                <div
-                  key={tournament.id}
-                  style={
-                    isFinished(tournament)
-                      ? { opacity: 0.52, filter: 'grayscale(0.35)' }
-                      : undefined
-                  }
-                >
-                  <TournamentCard tournament={tournament} onClick={handleCardClick} />
-                </div>
-              ))
+              <>
+                {shown.map((tournament) => (
+                  <div
+                    key={tournament.id}
+                    style={
+                      isFinished(tournament)
+                        ? { opacity: 0.52, filter: 'grayscale(0.35)' }
+                        : undefined
+                    }
+                  >
+                    <TournamentCard tournament={tournament} onClick={handleCardClick} />
+                  </div>
+                ))}
+                {remaining > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setFinishedVisible((count) => count + FINISHED_PAGE_SIZE)}
+                    className="w-full mt-1 py-3 rounded-xl text-[13px] font-800 active:scale-[0.98]"
+                    style={{ color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.45)' }}
+                  >
+                    {`Показать ещё ${Math.min(FINISHED_PAGE_SIZE, remaining)}`}
+                  </button>
+                ) : null}
+              </>
             )}
           </motion.div>
         </AnimatePresence>
