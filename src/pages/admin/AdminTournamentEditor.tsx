@@ -904,21 +904,24 @@ function Editor({ tournament }: { tournament: Tournament }) {
   };
 
   const toggleArrived = (id: string) => {
-    const player = tournament.participants.find((p) => p.id === id);
+    const source = rosterRef.current;
+    const player = source.find((p) => p.id === id);
     if (!player) return;
     const arrived = isArrivedPlayer(player);
     if (arrived && typeof player.place === 'number') {
       window.alert('Нельзя снять отметку: игрок уже выбыл в кассе');
       return;
     }
-    const toggled = tournament.participants.map((p) => {
+    const toggled = source.map((p) => {
       if (p.id !== id) return p;
       return arrived ? { ...p, arrived: false, drawBox: undefined } : { ...p, arrived: true };
     });
-    const next = arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled;
-    void patch({
-      participants: alignBustOutPlaces(next, tournament),
-    });
+    const next = alignBustOutPlaces(
+      arrived ? setTeamPartner(toggled, id, null, tournament.id) : toggled,
+      tournament,
+    );
+    rosterRef.current = next;
+    void patch({ participants: next });
     if (arrived) dropLoneArrivalEntry(player.userId ?? player.id, 'Снята отметка «пришёл»');
     else ensureArrivalEntry(player.userId ?? player.id);
   };

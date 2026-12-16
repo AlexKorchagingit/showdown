@@ -167,15 +167,22 @@ export async function deleteTournamentRow(tournamentId:string,actorId:string): P
   await deleteTournamentCommand(actorId,tournamentId);
 }
 
+let knownUserIdsCache: { at: number; ids: Set<string> } | null = null;
+const KNOWN_USER_IDS_TTL_MS = 30_000;
+
 async function fetchKnownUserIds(): Promise<Set<string>> {
+  const cached = knownUserIdsCache;
+  if (cached && Date.now() - cached.at < KNOWN_USER_IDS_TTL_MS) return cached.ids;
   const { data, error } = await supabase.from('users').select('id');
   if (error) {
     logSupabaseError(error, 'users id list');
     return new Set(getClubDirectory().map((user) => user.id));
   }
-  return new Set(
+  const ids = new Set(
     (data ?? []).flatMap((row) => (typeof row.id === 'string' && row.id.trim() ? [row.id] : [])),
   );
+  knownUserIdsCache = { at: Date.now(), ids };
+  return ids;
 }
 
 function bindKnownUserId(candidate: string | null | undefined, realIds: Set<string>): string | null {

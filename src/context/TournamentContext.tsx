@@ -26,6 +26,7 @@ import { usePersonnel } from '../hooks/usePersonnel';
 import { withPersonnel, type PersonnelIntent, type PersonnelRoster } from '../lib/personnel';
 import { setTournamentRegistration } from '../lib/tournamentRegistration';
 import { requestErrorMessage } from '../lib/network';
+import { createRosterSaveQueue } from '../lib/rosterSaveQueue';
 import { saveTournamentOverlay as saveTournamentOverlayRow } from '../lib/tournamentOverlayApi';
 import { DEFAULT_OVERLAY_PER_HEAD, shouldUnlockCopyOverlay } from '../lib/overlayPlan';
 import { saveTournamentClock } from '../lib/tournamentClockApi';
@@ -84,6 +85,10 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   const pendingRosters = useRef<Record<string, { participants: Participant[]; gen: number }>>({});
   const tournamentsRef = useRef<Tournament[]>([]);
   tournamentsRef.current = tournaments;
+  const accountRef = useRef(account);
+  accountRef.current = account;
+  const resolveUserIdRef = useRef<(player: Participant) => string | null>(() => null);
+  const rosterQueues = useRef(new Map<string, (previous: Participant[], next: Participant[]) => Promise<boolean>>());
   const visibleTournaments = useMemo(() => {
     const rows = tournaments.map((row) => withPersonnel(row, personnel.rosters[row.id]));
     return isAdmin ? rows : rows.filter((row) => row.hidden !== true);
@@ -99,6 +104,41 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     },
     [userId],
   );
+  resolveUserIdRef.current = resolveUserId;
+
+  const rosterQueueFor = useCallback((tournamentId: string) => {
+    const existing = rosterQueues.current.get(tournamentId);
+    if (existing) return existing;
+    const submit = createRosterSaveQueue<Participant[]>({
+      save: (previous, next) => {
+        const actorId = accountRef.current?.id ?? '';
+        const isClosed = tournamentsRef.current.find((row) => row.id === tournamentId)?.isClosed === true;
+        return syncParticipantRows(
+          tournamentId,
+          previous,
+          next,
+          resolveUserIdRef.current,
+          actorId,
+          { isClosed },
+        );
+      },
+      onSaved: (saved, latest) => {
+        rosterFetchGen.current[tournamentId] = (rosterFetchGen.current[tournamentId] ?? 0) + 1;
+        if (!latest) return;
+        setTournaments((prev) => prev.map((row) => (
+          row.id === tournamentId ? { ...row, participants: saved, rosterLoaded: true } : row
+        )));
+      },
+      onFailed: (confirmed) => {
+        setTournaments((prev) => prev.map((row) => (
+          row.id === tournamentId ? { ...row, participants: confirmed } : row
+        )));
+        window.alert('Не удалось сохранить состав. Отметки возвращены к последней удачной записи.');
+      },
+    });
+    rosterQueues.current.set(tournamentId, submit);
+    return submit;
+  }, []);
 
   const fetchTournaments = useCallback(async () => {
     setIsLoading(true);
@@ -291,25 +331,21 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       const { participants,staff:_staff,dealers:_dealers,results:_results,
         isClosed:_isClosed,resultsEntered:_resultsEntered,rubiesDistributed:_rubiesDistributed,
         id:_id,...metadataPatch }=patch;
-      let confirmedParticipants:Participant[]|undefined;
       try {
         if(Object.keys(metadataPatch).length>0) {
           await updateTournamentRow(tournamentId,metadataPatch,account.id);
         }
         if (participants) {
-          confirmedParticipants = await syncParticipantRows(
-            tournamentId,
-            current.participants,
-            participants,
-            resolveUserId,
-            account.id,
-            { isClosed: current.isClosed === true },
-          );
           rosterFetchGen.current[tournamentId] = (rosterFetchGen.current[tournamentId] ?? 0) + 1;
+          setTournaments((prev) => prev.map((row) => (
+            row.id === tournamentId
+              ? { ...row, ...metadataPatch, participants, rosterLoaded: true }
+              : row
+          )));
+          return await rosterQueueFor(tournamentId)(current.participants, participants);
         }
         setTournaments((prev) => prev.map((row) => row.id === tournamentId ? {
           ...row,...metadataPatch,
-          ...(confirmedParticipants?{participants:confirmedParticipants}:{}),
         }:row));
       } catch (error) {
         console.error(error);
@@ -318,7 +354,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
       }
       return true;
     },
-    [account, resolveUserId, tournaments],
+    [account, rosterQueueFor, tournaments],
   );
 
   const addTournament = useCallback(
