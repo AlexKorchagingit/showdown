@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { alignBustOutPlaces } from './bustOutPlaces';
-import { rebaseParticipantRoster, rosterSeatKey } from './participantRoster';
+import { localRosterEditsLost, rebaseParticipantRoster, rosterSeatKey } from './participantRoster';
 import type { Participant } from '../types/tournament';
 
 function player(id: string, patch: Partial<Participant> = {}): Participant {
@@ -61,6 +61,37 @@ describe('rebaseParticipantRoster', () => {
     const rebased = rebaseParticipantRoster(tournamentId, previous, next, baseline);
     expect(rebased).toHaveLength(1);
     expect(rebased[0]).toMatchObject({ id: 'user-1', userId: 'user-1', nickname: 'Ivan', place: 7 });
+  });
+
+  it('does not treat another phone\'s check as a lost local edit', () => {
+    const previous = [player('mine', { arrived: false }), player('theirs', { arrived: false })];
+    const next = [player('mine', { arrived: true }), player('theirs', { arrived: false })];
+    const desired = [player('mine', { arrived: true }), player('theirs', { arrived: true })];
+    const saved = [player('mine', { arrived: true }), player('theirs', { arrived: true })];
+    expect(localRosterEditsLost(tournamentId, previous, next, desired, saved)).toBe(false);
+    const rejected = [player('mine', { arrived: false }), player('theirs', { arrived: true })];
+    expect(localRosterEditsLost(tournamentId, previous, next, desired, rejected)).toBe(true);
+  });
+
+  it('keeps an unsaved arrival and still shows a check from another phone', () => {
+    const confirmed = [
+      player('mine', { arrived: false }),
+      player('theirs', { arrived: false }),
+    ];
+    const latest = [
+      player('mine', { arrived: true }),
+      player('theirs', { arrived: false }),
+    ];
+    const remote = [
+      player('mine', { arrived: false, comment: 'сервер' }),
+      player('theirs', { arrived: true }),
+    ];
+    const shown = rebaseParticipantRoster(tournamentId, confirmed, latest, remote);
+    expect(shown.find((row) => row.id === 'mine')).toMatchObject({
+      arrived: true,
+      comment: 'сервер',
+    });
+    expect(shown.find((row) => row.id === 'theirs')?.arrived).toBe(true);
   });
 
   it('applies an arrived tick from the lobby onto the live row', () => {

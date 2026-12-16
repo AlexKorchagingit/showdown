@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createRosterSaveQueue } from './rosterSaveQueue';
 
 function deferred<T>() {
@@ -62,5 +62,61 @@ describe('createRosterSaveQueue', () => {
     await expect(later).resolves.toBe(true);
     expect(failed).toEqual([]);
     expect(saves).toBe(2);
+  });
+
+  it('waits through a burst and writes the latest roster once', async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: Array<[string, string]> = [];
+      const queue = createRosterSaveQueue<string>({
+        delayMs: 500,
+        save: async (previous, next) => {
+          calls.push([previous, next]);
+          return next;
+        },
+        onSaved: () => {},
+        onFailed: () => {},
+      });
+
+      const first = queue('server', 'a');
+      await vi.advanceTimersByTimeAsync(400);
+      const second = queue('server', 'a+b');
+      await vi.advanceTimersByTimeAsync(499);
+      expect(calls).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(first).resolves.toBe(true);
+      await expect(second).resolves.toBe(true);
+      expect(calls).toEqual([['server', 'a+b']]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows a newer server roster without changing the unsaved batch', async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: Array<[string, string]> = [];
+      const queue = createRosterSaveQueue<string>({
+        delayMs: 500,
+        save: async (previous, next) => {
+          calls.push([previous, next]);
+          return next;
+        },
+        onSaved: () => {},
+        onFailed: () => {},
+      });
+
+      expect(queue.overlayPending('remote', (confirmed, latest) => `${confirmed}|${latest}`)).toBeNull();
+      const done = queue('server', 'local');
+      expect(queue.overlayPending(
+        'remote',
+        (confirmed, latest, remote) => `${confirmed}+${latest}+${remote}`,
+      )).toBe('server+local+remote');
+      await vi.advanceTimersByTimeAsync(500);
+      await done;
+      expect(calls).toEqual([['server', 'local']]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

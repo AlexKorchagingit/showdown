@@ -26,7 +26,8 @@ import { usePersonnel } from '../hooks/usePersonnel';
 import { withPersonnel, type PersonnelIntent, type PersonnelRoster } from '../lib/personnel';
 import { setTournamentRegistration } from '../lib/tournamentRegistration';
 import { requestErrorMessage } from '../lib/network';
-import { createRosterSaveQueue } from '../lib/rosterSaveQueue';
+import { createRosterSaveQueue, type RosterSaveSubmit } from '../lib/rosterSaveQueue';
+import { rebaseParticipantRoster } from '../lib/participantRoster';
 import { saveTournamentOverlay as saveTournamentOverlayRow } from '../lib/tournamentOverlayApi';
 import { DEFAULT_OVERLAY_PER_HEAD, shouldUnlockCopyOverlay } from '../lib/overlayPlan';
 import { saveTournamentClock } from '../lib/tournamentClockApi';
@@ -66,6 +67,18 @@ interface TournamentContextValue {
 }
 
 const TournamentContext = createContext<TournamentContextValue | null>(null);
+/** Quiet time after the last roster tap before the batch is written. */
+const ROSTER_SAVE_QUIET_MS = 500;
+
+function overlayPendingRoster(
+  queue: RosterSaveSubmit<Participant[]> | undefined,
+  tournamentId: string,
+  remote: Participant[],
+): Participant[] {
+  return queue?.overlayPending(remote, (confirmed, latest, server) => (
+    rebaseParticipantRoster(tournamentId, confirmed, latest, server)
+  )) ?? remote;
+}
 
 function isSeatOfUser(player: Participant, userId: string): boolean {
   return (
@@ -88,7 +101,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
   const accountRef = useRef(account);
   accountRef.current = account;
   const resolveUserIdRef = useRef<(player: Participant) => string | null>(() => null);
-  const rosterQueues = useRef(new Map<string, (previous: Participant[], next: Participant[]) => Promise<boolean>>());
+  const rosterQueues = useRef(new Map<string, RosterSaveSubmit<Participant[]>>());
   const visibleTournaments = useMemo(() => {
     const rows = tournaments.map((row) => withPersonnel(row, personnel.rosters[row.id]));
     return isAdmin ? rows : rows.filter((row) => row.hidden !== true);
@@ -110,6 +123,7 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     const existing = rosterQueues.current.get(tournamentId);
     if (existing) return existing;
     const submit = createRosterSaveQueue<Participant[]>({
+      delayMs: ROSTER_SAVE_QUIET_MS,
       save: (previous, next) => {
         const actorId = accountRef.current?.id ?? '';
         const isClosed = tournamentsRef.current.find((row) => row.id === tournamentId)?.isClosed === true;
@@ -223,13 +237,21 @@ export function TournamentProvider({ children }: { children: React.ReactNode }) 
     const gen = (rosterFetchGen.current[tournamentId] ?? 0) + 1;
     rosterFetchGen.current[tournamentId] = gen;
     try {
-      const participants = await fetchParticipants(tournamentId);
+      const participants = overlayPendingRoster(
+        rosterQueues.current.get(tournamentId),
+        tournamentId,
+        await fetchParticipants(tournamentId),
+      );
       if (rosterFetchGen.current[tournamentId] !== gen) return false;
       const applied = applyRoster(tournamentId, participants, gen);
       if (!applied) return false;
       void fetchParticipantFaces(tournamentId).then((faces) => {
         if (!faces) return;
-        applyRoster(tournamentId, faces, gen);
+        applyRoster(
+          tournamentId,
+          overlayPendingRoster(rosterQueues.current.get(tournamentId), tournamentId, faces),
+          gen,
+        );
       });
       return true;
     } catch (error) {

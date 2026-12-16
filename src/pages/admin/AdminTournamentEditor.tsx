@@ -1450,7 +1450,29 @@ export function AdminTournamentEditor() {
   useEffect(() => {
     // Wait until the tournament row exists — a hard reload otherwise drops the roster
     // when participants return before club_tournament_snapshot.
-    if (id && tournament) void refreshParticipants(id);
+    // While this lobby stays open, pull other phones' checkmarks every few seconds.
+    if (!id || !tournament) return;
+    let closed = false;
+    let current: Promise<boolean> | null = null;
+    const pull = () => {
+      if (closed || current || document.visibilityState === 'hidden') return;
+      const request = refreshParticipants(id);
+      current = request;
+      void request.finally(() => {
+        if (current === request) current = null;
+      });
+    };
+    pull();
+    const timer = window.setInterval(pull, 2_500);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') pull();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      closed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [id, tournament?.id, refreshParticipants]);
   if (!tournament && isLoading) {
     return (
