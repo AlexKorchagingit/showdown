@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clubRatingPlayers, lobbySeatedPlayers, seasonPointsByUserId, withClubSeasonRating } from './clubRating';
+import { attendedRatingPlayers, clubRatingPlayers, lobbySeatedPlayers, seasonPointsByUserId, withClubSeasonRating } from './clubRating';
 import { collectPlayerGameHistory } from './playerAnalytics';
 import type { MappedUser } from './supabaseMap';
 import type { Participant, Tournament } from '../types/tournament';
@@ -64,6 +64,14 @@ describe('guest seats in rating and lobby', () => {
     expect(ranked.map((row) => row.id)).toEqual(['user-1', 'guest-ivan']);
     expect(ranked[1]?.nickname).toBe('Иван');
     expect(ranked[1]?.played).toBe(1);
+  });
+
+  it('hides accounts with no closed-event appearance', () => {
+    const idle = guestUser('user-idle', 'Новичок');
+    const ranked = attendedRatingPlayers(clubRatingPlayers([club, idle], [tournament]));
+    expect(ranked.map((row) => row.id)).toEqual(['user-1', 'guest-ivan']);
+    const skippedMonth = attendedRatingPlayers(clubRatingPlayers([club], [tournament], 9));
+    expect(skippedMonth).toEqual([]);
   });
 
   it('shows guest seats in the closed lobby list', () => {

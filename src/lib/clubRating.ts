@@ -94,6 +94,11 @@ export function clubRatingPlayers(
     );
 }
 
+/** Drop accounts with no closed-event appearance in this table. */
+export function attendedRatingPlayers(players: RatingPlayer[]): RatingPlayer[] {
+  return players.filter((player) => player.played > 0);
+}
+
 /** Current-month totals from closed events, keyed by `users.id` or `guest-…`. */
 export function seasonPointsByUserId(
   users: MappedUser[],
