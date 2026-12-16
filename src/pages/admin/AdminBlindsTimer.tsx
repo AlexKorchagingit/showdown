@@ -327,6 +327,7 @@ export function AdminBlindsTimer() {
   const viewSetRunning = localMode ? localClock.setRunning : setRunning;
   const viewRestartLevel = localMode ? localClock.restartLevel : restartLevel;
   const viewSkipLevel = localMode ? localClock.skipLevel : skipLevel;
+  const viewAdjustSeconds = localMode ? localClock.adjustSeconds : adjustSeconds;
   const viewApplyDurations = localMode ? localClock.applyLevelDurations : applyLiveLevelDurations;
   const sharedStructure = structureWithLiveLevels(resolvedStructure, {
     structureId: activeStructureId,
@@ -706,13 +707,13 @@ export function AdminBlindsTimer() {
                   type="button"
                   className="absolute left-0 top-0 z-[1] h-full w-1/2 cursor-pointer bg-transparent"
                   aria-label="Минус одна минута"
-                  onClick={() => adjustSeconds(-60)}
+                  onClick={() => viewAdjustSeconds(-60)}
                 />
                 <button
                   type="button"
                   className="absolute right-0 top-0 z-[1] h-full w-1/2 cursor-pointer bg-transparent"
                   aria-label="Плюс одна минута"
-                  onClick={() => adjustSeconds(60)}
+                  onClick={() => viewAdjustSeconds(60)}
                 />
               </div>
             </div>

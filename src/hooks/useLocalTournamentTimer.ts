@@ -59,6 +59,12 @@ export function useLocalTournamentTimer(
     commit({ levelIndex: live.levelIndex, secondsLeft: duration, isRunning: false });
   }, [commit, snapshot]);
 
+  const adjustSeconds = useCallback((delta: number) => {
+    if (!snapshot) return;
+    const live = computeLiveClock(snapshot);
+    commit({ secondsLeft: Math.max(0, live.secondsLeft + delta) });
+  }, [commit, snapshot]);
+
   const skipLevel = useCallback((delta: -1 | 1) => {
     if (!snapshot) return;
     const live = computeLiveClock(snapshot);
@@ -106,6 +112,7 @@ export function useLocalTournamentTimer(
     snapshot,
     setRunning,
     restartLevel,
+    adjustSeconds,
     skipLevel,
     setHandOfDay,
     applyLevelDurations,
