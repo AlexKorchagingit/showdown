@@ -179,6 +179,52 @@ function clampBossFlagsToQuota(
   });
 }
 
+function seatFieldsDiffer(left: Participant, right: Participant): boolean {
+  return (
+    (left.arrived === true) !== (right.arrived === true) ||
+    (left.place ?? null) !== (right.place ?? null) ||
+    (left.comment ?? '') !== (right.comment ?? '') ||
+    (left.knockouts ?? 0) !== (right.knockouts ?? 0) ||
+    (left.stackBoost === true) !== (right.stackBoost === true) ||
+    (left.isBoss === true) !== (right.isBoss === true) ||
+    (left.teamPartnerId ?? '') !== (right.teamPartnerId ?? '') ||
+    left.nickname !== right.nickname ||
+    (left.drawBox ?? null) !== (right.drawBox ?? null) ||
+    (left.userId ?? '') !== (right.userId ?? '')
+  );
+}
+
+/**
+ * True when a seat this phone changed did not land.
+ * Another phone's edit on a different seat is not a lost edit.
+ */
+export function localRosterEditsLost(
+  tournamentId: string,
+  previous: readonly Participant[],
+  next: readonly Participant[],
+  desired: readonly Participant[],
+  saved: readonly Participant[],
+): boolean {
+  const prevByKey = indexByKey(previous, tournamentId);
+  const nextByKey = indexByKey(next, tournamentId);
+  const wantByKey = indexByKey(desired, tournamentId);
+  const gotByKey = indexByKey(saved, tournamentId);
+
+  for (const [key, edited] of nextByKey) {
+    const prior = prevByKey.get(key);
+    if (!prior || !seatFieldsDiffer(prior, edited)) continue;
+    const want = wantByKey.get(key);
+    const got = gotByKey.get(key);
+    if (!want || !got || seatFieldsDiffer(want, got)) return true;
+  }
+
+  for (const key of prevByKey.keys()) {
+    if (nextByKey.has(key)) continue;
+    if (gotByKey.has(key)) return true;
+  }
+  return false;
+}
+
 export function findRosterSeat(
   players: readonly Participant[],
   player: Pick<Participant, 'id' | 'userId'>,

@@ -23,7 +23,12 @@ import {
   type TournamentValues,
 } from './tournamentCommands';
 import { alignBustOutPlaces } from './bustOutPlaces';
-import { findRosterSeat, rebaseParticipantRoster, rosterSeatKey } from './participantRoster';
+import {
+  findRosterSeat,
+  localRosterEditsLost,
+  rebaseParticipantRoster,
+  rosterSeatKey,
+} from './participantRoster';
 
 /** Nested user preview. Rating lives on `participants`, not `users`. */
 const PARTICIPANT_SELECT_WITH_USER = '*, users (nickname, equipped_avatar, equipped_char)';
@@ -316,9 +321,13 @@ export async function syncParticipantRows(
     };
   });
   const saved = await replaceParticipants(actorId, tournamentId, rows);
-  if ((saved.stale_seats ?? 0) > 0) {
+  const savedRoster = await fetchParticipants(tournamentId);
+  if (
+    (saved.stale_seats ?? 0) > 0 &&
+    localRosterEditsLost(tournamentId, previous, next, desiredRoster, savedRoster)
+  ) {
     window.alert('Некоторые игроки уже изменены на другом экране. Их отметки и места оставлены как на сервере.');
   }
 
-  return fetchParticipants(tournamentId);
+  return savedRoster;
 }
