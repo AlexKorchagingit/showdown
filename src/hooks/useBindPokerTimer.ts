@@ -3,12 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useBlinds } from '../context/BlindsContext';
 import { useTournaments } from '../context/TournamentContext';
 import {
+  createLocalTournamentTimer,
+  readLocalTournamentTimer,
+  writeSideTimer,
+} from '../lib/localTournamentTimer';
+import {
   resolveStructureForTournament,
   resolveTournamentForTimer,
-  shouldKeepLiveTimer,
+  timerLaunchFor,
   timerPathForStructure,
   timerPathForTournament,
+  type TimerLaunch,
 } from '../lib/timerTournament';
+import type { TimerSnapshot } from '../lib/timerSession';
 
 /** Bind the blinds timer to a TournamentContext row. */
 export function useBindPokerTimer() {
@@ -19,9 +26,9 @@ export function useBindPokerTimer() {
     structures,
     ensureTimer,
     setLinkedTournament,
+    installMainTimer,
     linkedTournamentId,
     activeStructureId,
-    isRunning,
   } = useBlinds();
 
   const bindTournament = useCallback(
@@ -56,20 +63,48 @@ export function useBindPokerTimer() {
     ],
   );
 
-  const openTimerForTournament = useCallback(
-    (tournamentId: string) => {
-      if (shouldKeepLiveTimer({
-        liveTournamentId: linkedTournamentId,
-        nextTournamentId: tournamentId,
-        isRunning,
-      })) {
-        navigate(timerPathForTournament(tournamentId, true));
-        return;
-      }
-      bindTournament(tournamentId);
+  const clockFor = useCallback((tournamentId: string, running: boolean): TimerSnapshot | null => {
+    const tournament = tournaments.find((row) => row.id === tournamentId);
+    const structure = resolveStructureForTournament(tournament, structures);
+    if (!structure) return null;
+    const stored = readLocalTournamentTimer(tournamentId);
+    const base = stored?.structureId === structure.id
+      ? stored
+      : createLocalTournamentTimer(tournamentId, structure);
+    return { ...base, isRunning: running };
+  }, [structures, tournaments]);
+
+  const openLaunch = useCallback((tournamentId: string, launch: TimerLaunch) => {
+    if (launch === 'candidate') {
+      navigate(timerPathForTournament(tournamentId, 'candidate'));
+      return;
+    }
+    if (launch === 'side') {
+      const clock = clockFor(tournamentId, false);
+      if (clock) writeSideTimer(clock);
+      navigate(timerPathForTournament(tournamentId, 'local'));
+      return;
+    }
+    if (launch === 'take-main') {
+      const clock = clockFor(tournamentId, false);
+      if (clock) installMainTimer(clock);
+      else bindTournament(tournamentId);
       navigate(timerPathForTournament(tournamentId));
+      return;
+    }
+    bindTournament(tournamentId);
+    navigate(timerPathForTournament(tournamentId));
+  }, [bindTournament, clockFor, installMainTimer, navigate]);
+
+  const openTimerForTournament = useCallback(
+    (tournamentId: string, intent: 'ask' | 'main' | 'side' = 'ask') => {
+      openLaunch(tournamentId, timerLaunchFor({
+        intent,
+        tournamentId,
+        linkedTournamentId,
+      }));
     },
-    [bindTournament, isRunning, linkedTournamentId, navigate],
+    [linkedTournamentId, openLaunch],
   );
 
   const openTimerForStructure = useCallback(

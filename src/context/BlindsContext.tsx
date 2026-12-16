@@ -73,6 +73,7 @@ import {
   loadTimerSession,
   queueTimerSessionSave,
 } from '../lib/timerSessionApi';
+import { removeLocalTournamentTimer, writeSideTimer } from '../lib/localTournamentTimer';
 
 interface BlindsState {
   structures: BlindStructure[];
@@ -193,6 +194,8 @@ interface BlindsContextValue {
   chipleaderId: string | null;
   chipleaderStack: number | null;
   setLinkedTournament: (tournamentId: string | null) => void;
+  /** Make this clock the floor timer. The previous floor clock becomes the only side timer. */
+  installMainTimer: (next: TimerSnapshot) => void;
   setChipleader: (userId: string | null) => void;
   setChipleaderStack: (value: number | null) => void;
   liveLevels: BlindLevel[] | undefined;
@@ -753,6 +756,32 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const installMainTimer = useCallback((next: TimerSnapshot) => {
+    if (!next.tournamentId) return;
+    const current = stateRef.current.snapshot;
+    if (current.tournamentId && current.tournamentId !== next.tournamentId) {
+      writeSideTimer(freezeTimerSnapshot(current, {}));
+    }
+    removeLocalTournamentTimer(next.tournamentId);
+    if (next.isRunning) unlockBlindsAudio();
+    const sameEvent = next.tournamentId === current.tournamentId;
+    commit({
+      tournamentId: next.tournamentId,
+      structureId: next.structureId,
+      levelIndex: next.levelIndex,
+      secondsLeft: next.secondsLeft,
+      isRunning: next.isRunning,
+      levelDurations: next.levelDurations,
+      levels: next.levels,
+      handOfDay: next.handOfDay,
+      chipleaderId: sameEvent ? current.chipleaderId : null,
+      chipleaderStack: sameEvent ? current.chipleaderStack : null,
+      avgStackOverride: sameEvent ? current.avgStackOverride : null,
+      totalEntries: sameEvent ? current.totalEntries : null,
+      rebuyCount: sameEvent ? current.rebuyCount : null,
+    }, { persist: 'now', silent: true });
+  }, [commit]);
+
   const setLinkedTournament = useCallback(
     (tournamentId: string | null) => {
       const current = stateRef.current.snapshot;
@@ -827,6 +856,7 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
       chipleaderId: state.chipleaderId,
       chipleaderStack: state.chipleaderStack,
       setLinkedTournament,
+      installMainTimer,
       setChipleader,
       setChipleaderStack,
       liveLevels: state.snapshot.levels,
@@ -849,6 +879,7 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
       skipLevel,
       adjustSeconds,
       setLinkedTournament,
+      installMainTimer,
       setChipleader,
       setChipleaderStack,
       setHandOfDay,

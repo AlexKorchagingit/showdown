@@ -16,6 +16,29 @@ function storageKey(tournamentId: string): string {
   return `showdown.timerLocal.${tournamentId}`;
 }
 
+const SIDE_TIMER_ID_KEY = 'showdown.timerSide';
+
+export function readSideTimerId(): string | null {
+  const id = safeLocalStorage.getItem(SIDE_TIMER_ID_KEY)?.trim();
+  return id || null;
+}
+
+/** One side clock. Saving another tournament drops the previous side clock. */
+export function writeSideTimer(snapshot: TimerSnapshot): void {
+  if (!snapshot.tournamentId) return;
+  const previous = readSideTimerId();
+  if (previous && previous !== snapshot.tournamentId) {
+    safeLocalStorage.removeItem(storageKey(previous));
+  }
+  writeLocalTournamentTimer(snapshot);
+  safeLocalStorage.setItem(SIDE_TIMER_ID_KEY, snapshot.tournamentId);
+}
+
+export function removeLocalTournamentTimer(tournamentId: string): void {
+  safeLocalStorage.removeItem(storageKey(tournamentId));
+  if (readSideTimerId() === tournamentId) safeLocalStorage.removeItem(SIDE_TIMER_ID_KEY);
+}
+
 export function readLocalTournamentTimer(tournamentId: string): TimerSnapshot | null {
   try {
     const raw = safeLocalStorage.getItem(storageKey(tournamentId));

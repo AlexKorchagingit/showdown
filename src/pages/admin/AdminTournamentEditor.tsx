@@ -5,7 +5,6 @@ import {
 } from 'lucide-react';
 import { DEFAULT_TOTAL_SEATS, type Participant, type Tournament } from '../../types/tournament';
 import { useTournaments } from '../../context/TournamentContext';
-import { useBlinds } from '../../context/BlindsContext';
 import { useFinance } from '../../context/FinanceContext';
 import { useUser } from '../../context/UserContext';
 import { ScreenLoading } from '../../components/ScreenLoading';
@@ -37,7 +36,7 @@ import { TOURNAMENT_ART_FADE } from '../../lib/tournamentArt';
 import { TournamentArtImage } from '../../components/TournamentArtImage';
 import { fileToTournamentImageUrl } from '../../lib/tournamentPhoto';
 import { useBindPokerTimer } from '../../hooks/useBindPokerTimer';
-import { shouldKeepLiveTimer } from '../../lib/timerTournament';
+import { TimerRoleModal } from '../../components/admin/TimerRoleModal';
 import { seasonPointsByUserId, withClubSeasonRating, clubUserIdSet, countOccupiedLobbySeats } from '../../lib/clubRating';
 import { splitLobbyQueue } from '../../lib/lobbyQueue';
 import { CopyTournamentModal } from '../../components/admin/CopyTournamentModal';
@@ -698,12 +697,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
   const { clubUsers } = useUser();
   const { transactions, addCharge, addTicket, voidTransaction, purgePlayerCharges, refreshFinance } = useFinance();
   const { openTimerForTournament } = useBindPokerTimer();
-  const { isRunning, linkedTournamentId } = useBlinds();
-  const separateTimer = shouldKeepLiveTimer({
-    liveTournamentId: linkedTournamentId,
-    nextTournamentId: tournament.id,
-    isRunning,
-  });
+  const [timerChoiceOpen, setTimerChoiceOpen] = useState(false);
   const entryGuard = useRef(new Set<string>());
   /** Pending roster for BOSS taps while saves are in flight (avoids quota races). */
   const rosterRef = useRef(tournament.participants);
@@ -1192,7 +1186,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
             {!isFinished && (
               <button
                 type="button"
-                onClick={() => openTimerForTournament(tournament.id)}
+                onClick={() => setTimerChoiceOpen(true)}
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-[14px] font-700 text-[#0A0908] active:scale-[0.98] transition-transform"
                 style={{
                   background: 'linear-gradient(to right, #8C4C27, #D99962)',
@@ -1200,7 +1194,7 @@ function Editor({ tournament }: { tournament: Tournament }) {
                 }}
               >
                 <Timer size={16} strokeWidth={2.4} />
-                {separateTimer ? 'Отдельный таймер' : 'Запустить таймер'}
+                Запустить таймер
               </button>
             )}
             <button
@@ -1418,6 +1412,23 @@ function Editor({ tournament }: { tournament: Tournament }) {
         </div>
       </div>
 
+      {timerChoiceOpen ? (
+        <TimerRoleModal
+          title="Таймер"
+          body="Открыть как основной или дополнительный таймер?"
+          primaryLabel="Основной"
+          secondaryLabel="Дополнительный"
+          onPrimary={() => {
+            setTimerChoiceOpen(false);
+            openTimerForTournament(tournament.id, 'main');
+          }}
+          onSecondary={() => {
+            setTimerChoiceOpen(false);
+            openTimerForTournament(tournament.id, 'side');
+          }}
+          onClose={() => setTimerChoiceOpen(false)}
+        />
+      ) : null}
       <CopyTournamentModal
         open={copyOpen}
         busy={copying}
