@@ -7,6 +7,8 @@ import { ImportStructureModal } from '../../components/admin/ImportStructureModa
 import { useBlinds } from '../../context/BlindsContext';
 import { useTournaments } from '../../context/TournamentContext';
 import { useBindPokerTimer } from '../../hooks/useBindPokerTimer';
+import { computeLiveClock } from '../../lib/timerSession';
+import { readLocalTournamentTimer, readSideTimerId } from '../../lib/localTournamentTimer';
 import { formatTournamentHeldOn, openTournaments } from '../../lib/timerTournament';
 import {
   exportBlindStructureToExcel,
@@ -34,6 +36,14 @@ import {
   type BlindStructure,
   type LevelListChange,
 } from '../../data/blindStructures';
+
+function sideLadderRunning(structureId: string, mainTournamentId: string | null): boolean {
+  const sideId = readSideTimerId();
+  if (!sideId || sideId === mainTournamentId) return false;
+  const snapshot = readLocalTournamentTimer(sideId);
+  if (!snapshot || snapshot.structureId !== structureId) return false;
+  return computeLiveClock(snapshot).isRunning;
+}
 
 const FIELD_CLASS =
   'w-full bg-[#231A16] text-white border border-[#D99962]/30 rounded-xl px-3 py-2 text-[13px] outline-none focus:border-[#D99962]/60 transition-colors';
@@ -152,6 +162,7 @@ function StructureEditorScreen({
   structure,
   structures,
   timerRunning,
+  sideTimerRunning,
   onBack,
   onTimer,
   onSave,
@@ -159,6 +170,7 @@ function StructureEditorScreen({
   structure: BlindStructure;
   structures: BlindStructure[];
   timerRunning: boolean;
+  sideTimerRunning: boolean;
   onBack: () => void;
   onTimer: () => void;
   onSave: (levels: BlindLevel[], noAnte: boolean) => void;
@@ -246,6 +258,10 @@ function StructureEditorScreen({
         {timerRunning ? (
           <p className="text-[11px] font-600 mb-3 px-1" style={{ color: '#D99962' }}>
             Таймер идёт. Изменения попадут на часы только после «Сохранить».
+          </p>
+        ) : sideTimerRunning ? (
+          <p className="text-[11px] font-600 mb-3 px-1" style={{ color: '#F2D8A7' }}>
+            Отдельный таймер идёт по этой структуре. Изменения попадут на эти часы только после «Сохранить».
           </p>
         ) : dirty ? (
           <p className="text-[11px] font-600 mb-3 px-1" style={{ color: '#D99962' }}>
@@ -745,6 +761,7 @@ export function AdminBlindsSettings() {
         structure={editing}
         structures={structures}
         timerRunning={isRunning && activeStructureId === editing.id}
+        sideTimerRunning={sideLadderRunning(editing.id, linkedTournamentId)}
         onBack={backFromEditor}
         onTimer={() => openTimerForStructure(editing.id)}
         onSave={(levels, noAnte) => {

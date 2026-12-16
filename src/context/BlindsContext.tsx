@@ -73,7 +73,7 @@ import {
   loadTimerSession,
   queueTimerSessionSave,
 } from '../lib/timerSessionApi';
-import { removeLocalTournamentTimer, writeSideTimer } from '../lib/localTournamentTimer';
+import { patchSideTimerForStructure, removeLocalTournamentTimer, writeSideTimer } from '../lib/localTournamentTimer';
 
 interface BlindsState {
   structures: BlindStructure[];
@@ -217,6 +217,7 @@ function openBroadcastChannel(name: string): BroadcastChannel | null {
 export function BlindsProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const onTimerScreen = location.pathname === TIMER_ROUTE;
+  const privateClock = /(?:^|[?&])(?:local|candidate)=1(?:&|$)/.test(location.search);
   const onStructuresScreen = location.pathname === BLINDS_SETTINGS_ROUTE;
   const syncScreenRef = useRef({ timer: onTimerScreen, structures: onStructuresScreen });
   syncScreenRef.current = { timer: onTimerScreen, structures: onStructuresScreen };
@@ -384,15 +385,16 @@ export function BlindsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (state.levelUpNonce === 0 || state.levelUpNonce === prevNonceRef.current) return;
     prevNonceRef.current = state.levelUpNonce;
-    if (!onTimerScreen) return;
+    if (!onTimerScreen || privateClock) return;
     playLevelUp();
-  }, [state.levelUpNonce, onTimerScreen]);
+  }, [state.levelUpNonce, onTimerScreen, privateClock]);
 
   const syncTimerToStructure = useCallback(
     (structure: BlindStructure, change?: LevelListChange) => {
       const snapshot = stateRef.current.snapshot;
       const patch = timerPatchForSavedStructure(snapshot, structure, change);
       if (patch) commit(patch, { persist: 'now', silent: true });
+      patchSideTimerForStructure(structure, change, Date.now(), snapshot.tournamentId);
     },
     [commit],
   );
