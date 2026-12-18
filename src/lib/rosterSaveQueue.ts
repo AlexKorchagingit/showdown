@@ -99,7 +99,7 @@ export function createRosterSaveQueue<T>(options: {
     return promise;
   };
 
-  submit.overlayPending = (remote, project) => {
+  submit.overlayPending = (remote: T, project: (confirmed: T, latest: T, remote: T) => T) => {
     if (confirmed === null || latest === null || (!dirty && !pumping)) return null;
     return project(confirmed, latest, remote);
   };
