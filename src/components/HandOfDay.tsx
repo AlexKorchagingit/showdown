@@ -12,17 +12,24 @@ import {
   type HandOfDay,
 } from '../lib/pokerCards';
 
-/** The two cards of the day, fanned like a hand, for the timer. */
+/** The two cards of the day, fanned like a hand, for the timer. They shrink to the space left in the plaque. */
 export function HandOfDayCards({ cards, cardWidth = 88 }: { cards: [CardCode, CardCode]; cardWidth?: number }) {
+  const height = Math.round(cardWidth * 1.4);
+  const card = (rotate: number, origin: string, marginLeft?: string) => ({
+    width: 'auto' as const,
+    height: '100%',
+    maxWidth: cardWidth,
+    maxHeight: height,
+    aspectRatio: '5 / 7',
+    flexShrink: 1,
+    transform: `rotate(${rotate}deg)`,
+    transformOrigin: origin,
+    ...(marginLeft ? { marginLeft } : {}),
+  });
   return (
-    <div className="flex items-end justify-center" style={{ paddingTop: 6, paddingBottom: 4 }}>
-      <PokerCard code={cards[0]} rankOnly width={cardWidth} style={{ transform: 'rotate(-7deg)', transformOrigin: 'bottom right' }} />
-      <PokerCard
-        code={cards[1]}
-        rankOnly
-        width={cardWidth}
-        style={{ transform: 'rotate(7deg)', transformOrigin: 'bottom left', marginLeft: -Math.round(cardWidth * 0.22) }}
-      />
+    <div className="flex h-full min-h-0 items-end justify-center" style={{ maxHeight: height, paddingBottom: 4 }}>
+      <PokerCard code={cards[0]} rankOnly width={cardWidth} style={card(-7, 'bottom right')} />
+      <PokerCard code={cards[1]} rankOnly width={cardWidth} style={card(7, 'bottom left', '-18%')} />
     </div>
   );
 }

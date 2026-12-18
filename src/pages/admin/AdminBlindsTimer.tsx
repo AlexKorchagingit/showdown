@@ -778,11 +778,13 @@ export function AdminBlindsTimer() {
             </p>
           </div>
 
-          <div className="flex h-full min-h-0 w-64 shrink-0 flex-col items-end gap-2.5 wide:w-80">
+          <div className="flex h-full min-h-0 w-64 shrink-0 flex-col items-end gap-2.5 overflow-hidden wide:w-80">
             <img
               src={asset('/SD.png')}
               alt="Showdown"
-              className="h-40 w-auto shrink-0 self-end object-contain opacity-90 wide:h-56"
+              className={`w-auto shrink-0 self-end object-contain opacity-90 ${
+                hand ? 'h-20 wide:h-28' : 'h-40 wide:h-56'
+              }`}
             />
             <section className={`${GLASS} w-full shrink-0 self-end space-y-3 text-right`}>
               {lateRegClosed ? (
@@ -852,11 +854,17 @@ export function AdminBlindsTimer() {
                   })()
                 ) : null}
                 {hand ? (
-                  <div className={`${tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0 ? 'mt-3 shrink-0 border-t border-white/[0.06] pt-3' : ''}`}>
-                    <p className="text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
+                  <div className={`flex min-h-0 flex-col ${
+                    tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0
+                      ? 'mt-3 shrink-0 border-t border-white/[0.06] pt-3'
+                      : 'flex-1'
+                  }`}>
+                    <p className="shrink-0 text-base wide:text-lg font-800 uppercase tracking-[0.08em] text-white/55">
                       Рука дня
                     </p>
-                    <HandOfDayCards cards={hand} cardWidth={88} />
+                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+                      <HandOfDayCards cards={hand} cardWidth={72} />
+                    </div>
                   </div>
                 ) : null}
               </section>
