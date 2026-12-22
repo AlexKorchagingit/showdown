@@ -327,9 +327,8 @@ export function ProfilePage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="absolute left-4 z-50 w-12 h-12 rounded-full flex items-center justify-center"
+          className="absolute bottom-2 left-4 z-50 w-12 h-12 rounded-full flex items-center justify-center"
           style={{
-            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)',
             background: 'rgba(28,20,16,0.78)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
@@ -340,10 +339,7 @@ export function ProfilePage() {
           <ArrowLeft size={22} strokeWidth={2.2} style={{ color: '#D99962' }} />
         </button>
       ) : (
-        <div
-          className="absolute left-0 right-0 z-10 px-4 flex flex-col items-center"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
-        >
+        <div className="absolute bottom-2 left-0 right-0 z-10 px-4 flex flex-col items-center">
           <button
             type="button"
             onClick={() => navigate('/shop')}

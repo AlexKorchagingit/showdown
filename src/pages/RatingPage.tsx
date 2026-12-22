@@ -385,15 +385,17 @@ export function RatingPage() {
       </div>
 
       <div
-        className="absolute left-0 right-0 p-4 z-40 bg-gradient-to-t from-[#110b09] via-[#110b09]/95 to-transparent pb-safe"
-        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+        className="pointer-events-none absolute left-0 right-0 z-40 bg-transparent px-4"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
       >
-        <PlayerRow
-          player={me.player}
-          rank={me.rank}
-          activeColumn={activeColumn}
-          sticky
-        />
+        <div className="pointer-events-auto">
+          <PlayerRow
+            player={me.player}
+            rank={me.rank}
+            activeColumn={activeColumn}
+            sticky
+          />
+        </div>
       </div>
     </div>
   );
