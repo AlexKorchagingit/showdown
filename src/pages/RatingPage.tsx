@@ -358,8 +358,8 @@ export function RatingPage() {
               if (!node) return;
               writeRatingView({ scrollTop: node.scrollTop });
             }}
-            className="absolute inset-0 scrollable pb-28"
-            style={{ overflowAnchor: 'none' }}
+            className="absolute inset-0 scrollable"
+            style={{ overflowAnchor: 'none', paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12rem)' }}
           >
             {players.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 gap-3">
@@ -384,7 +384,10 @@ export function RatingPage() {
         </AnimatePresence>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-4 z-40 bg-gradient-to-t from-[#110b09] via-[#110b09]/95 to-transparent pb-safe">
+      <div
+        className="absolute left-0 right-0 p-4 z-40 bg-gradient-to-t from-[#110b09] via-[#110b09]/95 to-transparent pb-safe"
+        style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+      >
         <PlayerRow
           player={me.player}
           rank={me.rank}

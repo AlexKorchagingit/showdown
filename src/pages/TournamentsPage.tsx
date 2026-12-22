@@ -95,7 +95,8 @@ export function TournamentsPage() {
             animate="center"
             exit="exit"
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
-            className="absolute inset-0 scrollable px-4 pb-4 space-y-3"
+            className="absolute inset-0 scrollable px-4 space-y-3"
+            style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
           >
             {isLoading && filtered.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-48 gap-3">

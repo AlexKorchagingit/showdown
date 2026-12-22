@@ -51,7 +51,6 @@ const AdminStatisticScreen = lazy(() => loadWithChunkRecovery(() => import('./pa
 const AdminBirthdaysRoute = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminBirthdaysScreen').then((module) => ({ default: module.AdminBirthdaysRoute }))));
 const AdminLogsScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminLogsScreen').then((module) => ({ default: module.AdminLogsScreen }))));
 
-const NAV_HEIGHT = '5rem';
 const HIDE_NAV_PATH = /^\/(tournaments\/[^/]+|settings|shop|about|qa|achievements(?:\/[^/]+)?|admin\/.+)$/;
 const shellClass = 'w-full min-h-screen bg-black flex justify-center';
 const columnClass = 'relative w-full max-w-[480px] overflow-hidden shadow-2xl';
@@ -94,13 +93,10 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
   const hideNav = HIDE_NAV_PATH.test(location.pathname);
   const isBlindsTimer = location.pathname === '/admin/blinds/timer';
 
-  // Home draws under the bottom bar, so the page stays visible around the pill.
-  const homeUnderNav = location.pathname === '/';
+  // Screens with the bottom bar draw underneath it, so the page stays visible around the pill.
   const contentPaddingBottom = hideNav
     ? 'env(safe-area-inset-bottom, 0px)'
-    : homeUnderNav
-      ? '0px'
-      : `calc(env(safe-area-inset-bottom, 0px) + ${NAV_HEIGHT})`;
+    : '0px';
 
   if (isBlindsTimer) {
     return (
