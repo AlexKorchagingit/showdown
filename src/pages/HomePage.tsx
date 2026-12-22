@@ -12,7 +12,7 @@ import { CLUB_ADDRESS_CITY, CLUB_ADDRESS_STREET } from '../lib/clubAddress';
 import { TOURNAMENT_ART_FADE } from '../lib/tournamentArt';
 import { TournamentArtImage } from '../components/TournamentArtImage';
 import { BrandLogo } from '../components/BrandLogo';
-import { Icicles, SnowCap } from '../components/winter/WinterOrnaments';
+import { Garland } from '../components/winter/WinterOrnaments';
 import { useWinterTheme } from '../context/WinterThemeContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { useProfile } from '../context/ProfileContext';
@@ -155,14 +155,16 @@ function SocialLinkRow({
 function Header({
   onOpenSocials,
   onOpenBirthdays,
+  winter = false,
 }: {
   onOpenSocials: () => void;
   /** Present only for admins. */
   onOpenBirthdays?: () => void;
+  winter?: boolean;
 }) {
   return (
     <header
-      className="flex-shrink-0 flex items-center justify-between px-5 py-2"
+      className={`flex-shrink-0 flex items-center justify-between px-5 py-2 ${winter ? 'pt-8' : ''}`}
       style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
     >
       <div className="flex items-center gap-3 min-w-0">
@@ -213,7 +215,6 @@ function Header({
 
 // ─── Hero card — layered design with background image ────────────────────────
 function HeroCard({ tournament, onPress }: { tournament: Tournament; onPress: () => void }) {
-  const winter = useWinterTheme().enabled;
   const dateObj = new Date(tournament.startDate);
   const weekday = dateObj.toLocaleDateString('ru-RU', { weekday: 'long' });
   const dayMonth = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -247,7 +248,6 @@ function HeroCard({ tournament, onPress }: { tournament: Tournament; onPress: ()
         />
       </div>
 
-      {winter ? <SnowCap /> : null}
       {/* Text content — over gradient */}
       <div className="relative z-20 flex flex-col gap-3 px-5 py-5" style={{ width: '68%' }}>
         <div>
@@ -512,10 +512,11 @@ export function HomePage() {
 
   return (
     <div className="relative flex flex-col h-full bg-obsidian">
-      {winter ? <Icicles /> : null}
+      {winter ? <Garland /> : null}
       <Header
         onOpenSocials={() => setIsSocialsOpen(true)}
         onOpenBirthdays={isAdmin ? () => navigate('/admin/birthdays') : undefined}
+        winter={winter}
       />
       <div className="flex-1 scrollable" style={{ paddingBottom: '0.5rem' }}>
         <div className="px-5 pt-5 space-y-6">
