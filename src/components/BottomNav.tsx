@@ -28,11 +28,11 @@ export function BottomNav() {
   return (
     <>
       <nav
-        className="absolute bottom-0 left-0 right-0 z-50 px-4"
+        className="absolute bottom-0 left-0 right-0 z-50 px-4 pointer-events-none bg-transparent"
         style={{ paddingBottom: 'max(calc(env(safe-area-inset-bottom, 0px) + 8px), 12px)' }}
       >
         <div
-          className="flex justify-between items-center w-full px-2 h-[58px] rounded-full overflow-hidden"
+          className="pointer-events-auto flex justify-between items-center w-full px-2 h-[58px] rounded-full overflow-hidden"
           style={{
             background: 'rgba(25, 18, 14, 0.94)',
             backdropFilter: 'blur(20px)',

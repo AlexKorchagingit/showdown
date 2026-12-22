@@ -62,7 +62,7 @@ function ModalShell({
       {open && (
         <motion.div
           key="modal-root"
-          className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 px-4"
+          className="absolute inset-0 z-[60] flex items-center justify-center bg-black/80 px-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -518,7 +518,10 @@ export function HomePage() {
         onOpenBirthdays={isAdmin ? () => navigate('/admin/birthdays') : undefined}
         winter={winter}
       />
-      <div className="flex-1 scrollable" style={{ paddingBottom: '0.5rem' }}>
+      <div
+        className="flex-1 scrollable"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)' }}
+      >
         <div className="px-5 pt-5 space-y-6">
           {loadError && !nextTournament && !isLoading ? (
             <FetchErrorCard message={loadError} onRetry={() => void fetchTournaments()} />
