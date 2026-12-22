@@ -94,9 +94,13 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
   const hideNav = HIDE_NAV_PATH.test(location.pathname);
   const isBlindsTimer = location.pathname === '/admin/blinds/timer';
 
+  // Home draws under the bottom bar, so the page stays visible around the pill.
+  const homeUnderNav = location.pathname === '/';
   const contentPaddingBottom = hideNav
     ? 'env(safe-area-inset-bottom, 0px)'
-    : `calc(env(safe-area-inset-bottom, 0px) + ${NAV_HEIGHT})`;
+    : homeUnderNav
+      ? '0px'
+      : `calc(env(safe-area-inset-bottom, 0px) + ${NAV_HEIGHT})`;
 
   if (isBlindsTimer) {
     return (
