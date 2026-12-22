@@ -12,7 +12,8 @@ set local statement_timeout = '120s';
 
 do $$
 declare
-  v_apply boolean := current_setting('club.merge_avet', true) = 'yes';
+  -- An unset flag is NULL. NULL = 'yes' is NULL, and IF NOT NULL does not stop.
+  v_apply boolean := coalesce(current_setting('club.merge_avet', true), '') = 'yes';
   v_keep public.users%rowtype;
   v_drop public.users%rowtype;
   v_keep_role text;
@@ -56,14 +57,14 @@ begin
       E'Need exactly two accounts, nicknames avet and Avet. Found:\n' || coalesce(v_report, '(none)');
   end if;
 
-  select * into v_keep from public.users where nickname = 'avet' for update;
-  select * into v_drop from public.users where nickname = 'Avet' for update;
+  select * into v_keep from public.users where nickname = 'avet';
+  select * into v_drop from public.users where nickname = 'Avet';
   if v_keep.id = v_drop.id then
     raise exception using errcode = '22023', message = 'avet and Avet are the same row';
   end if;
 
-  select role into v_keep_role from club_private.profile_roles where user_id = v_keep.id for update;
-  select role into v_drop_role from club_private.profile_roles where user_id = v_drop.id for update;
+  select role into v_keep_role from club_private.profile_roles where user_id = v_keep.id;
+  select role into v_drop_role from club_private.profile_roles where user_id = v_drop.id;
   if v_drop_role = 'superadmin' then
     raise exception using errcode = '42501', message = 'Avet is a superadmin. Refusing to delete that account';
   end if;
@@ -97,10 +98,16 @@ begin
     v_report := v_report || E'\n- none';
   end if;
 
-  if not v_apply then
+  if v_apply is not true then
     raise exception using errcode = '22023', message =
       v_report || E'\n\nPreview only. Nothing was changed. If this is the right pair, uncomment set local club.merge_avet = ''yes'' and run this file again.';
   end if;
+
+  -- Lock only for the apply. Preview has already stopped above.
+  select * into v_keep from public.users where id = v_keep.id for update;
+  select * into v_drop from public.users where id = v_drop.id for update;
+  select role into v_keep_role from club_private.profile_roles where user_id = v_keep.id for update;
+  select role into v_drop_role from club_private.profile_roles where user_id = v_drop.id for update;
 
   raise notice '%', v_report;
 
@@ -404,7 +411,7 @@ begin
       execute 'delete from auth.sessions where user_id = $1' using v_auth;
     end if;
     if to_regclass('auth.refresh_tokens') is not null then
-      execute 'delete from auth.refresh_tokens where user_id = $1' using v_auth;
+      execute 'delete from auth.refresh_tokens where user_id = $1' using v_auth::text;
     end if;
     if to_regclass('auth.mfa_factors') is not null then
       execute 'delete from auth.mfa_factors where user_id = $1' using v_auth;
