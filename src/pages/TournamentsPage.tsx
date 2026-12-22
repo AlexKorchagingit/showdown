@@ -6,6 +6,8 @@ import { TournamentCard } from '../components/TournamentCard';
 import { useTournaments } from '../context/TournamentContext';
 import { compareByStart, isFinished, isHidden } from '../lib/tournamentStatus';
 import { FetchErrorCard } from '../components/FetchErrorCard';
+import { Garland } from '../components/winter/WinterOrnaments';
+import { useWinterTheme } from '../context/WinterThemeContext';
 
 type Tab = 'upcoming' | 'finished';
 
@@ -15,6 +17,7 @@ const FINISHED_PAGE_SIZE = 12;
 export function TournamentsPage() {
   const { tournaments, isLoading, loadError, fetchTournaments } = useTournaments();
   const navigate        = useNavigate();
+  const winter = useWinterTheme().enabled;
 
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
   const [finishedVisible, setFinishedVisible] = useState(FINISHED_PAGE_SIZE);
@@ -41,9 +44,10 @@ export function TournamentsPage() {
   const remaining = activeTab === 'finished' ? Math.max(0, filtered.length - shown.length) : 0;
 
   return (
-    <div className="flex flex-col h-full bg-obsidian">
+    <div className="relative flex flex-col h-full bg-obsidian">
+      {winter ? <Garland /> : null}
       {/* Header + tabs */}
-      <div className="flex-shrink-0 px-5 pt-6 pb-4 space-y-4">
+      <div className={`flex-shrink-0 px-5 pb-4 space-y-4 ${winter ? 'pt-10' : 'pt-6'}`}>
         <h1 className="text-center text-[17px] font-800 tracking-[0.25em] text-white uppercase">
           ТУРНИРЫ
         </h1>

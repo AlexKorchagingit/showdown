@@ -9,6 +9,7 @@ import { useFullTournamentRosters, useTournaments } from '../context/TournamentC
 import type { RatingPlayer } from '../types/player';
 import { attendedRatingPlayers, clubRatingPlayers } from '../lib/clubRating';
 import { useWinterTheme } from '../context/WinterThemeContext';
+import { Garland } from '../components/winter/WinterOrnaments';
 import {
   readRatingView,
   writeRatingView,
@@ -123,8 +124,6 @@ function PlayerRow({
 }) {
   const isTop3 = rank >= 1 && rank <= 3;
   const glowColor = isTop3 ? TOP3_GLOW[rank] : null;
-  const frost = useWinterTheme().enabled && rank === 1;
-
   return (
     <div className="relative">
       {isTop3 && !sticky && (
@@ -137,7 +136,7 @@ function PlayerRow({
       <div
         className={
           sticky
-            ? `relative z-10 flex items-center px-4 py-3 rounded-2xl bg-gradient-to-r from-[#463129] to-[#231A16] border ${frost ? 'border-white/70' : 'border-[#D99962]/50'} shadow-[0_-5px_20px_rgba(0,0,0,0.5)]`
+            ? 'relative z-10 flex items-center px-4 py-3 rounded-2xl bg-gradient-to-r from-[#463129] to-[#231A16] border border-[#D99962]/50 shadow-[0_-5px_20px_rgba(0,0,0,0.5)]'
             : 'relative z-10 flex items-center px-4 py-3 rounded-2xl'
         }
         style={
@@ -145,20 +144,12 @@ function PlayerRow({
             ? undefined
             : {
                 background: isTop3 ? 'rgba(70,49,41,0.45)' : '#2A211D',
-                border: frost
-                  ? '1px solid rgba(226,240,255,0.75)'
-                  : isTop3
-                    ? `1px solid ${glowColor}50`
-                    : '1px solid rgba(255,255,255,0.05)',
+                border: isTop3
+                  ? `1px solid ${glowColor}50`
+                  : '1px solid rgba(255,255,255,0.05)',
               }
         }
       >
-        {frost ? (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-x-3 top-0 z-20 h-1.5 rounded-b-full bg-white/80"
-          />
-        ) : null}
         <span className={`w-7 shrink-0 text-center font-800 leading-none text-[18px] ${rank > 0 ? rankClassName(rank) : 'text-white/70'}`}>
           {rank > 0 ? rank : '—'}
         </span>
@@ -213,6 +204,7 @@ export function RatingPage() {
   const directionRef = useRef<number>(1);
   const scrollRef = useRef<HTMLDivElement>(null);
   const restoredScroll = useRef(false);
+  const winter = useWinterTheme().enabled;
 
   const handleTabChange = (tab: RatingTab) => {
     if (tab === activeTab) return;
@@ -273,7 +265,8 @@ export function RatingPage() {
 
   return (
     <div className="relative flex flex-col h-full bg-obsidian">
-      <div className="flex-shrink-0 px-5 pt-6 pb-4 space-y-4">
+      {winter ? <Garland /> : null}
+      <div className={`flex-shrink-0 px-5 pb-4 space-y-4 ${winter ? 'pt-10' : 'pt-6'}`}>
         <h1 className="text-center text-[17px] font-800 tracking-[0.25em] text-white uppercase">
           РЕЙТИНГ
         </h1>
