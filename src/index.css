@@ -272,3 +272,40 @@ button,
     top: var(--snow-rest);
   }
 }
+
+@keyframes garland-glow {
+  0%, 100% { opacity: 0.04; }
+  42% { opacity: 0.95; }
+  68% { opacity: 0.18; }
+}
+
+@keyframes garland-bulb {
+  0%, 100% { opacity: 0.28; }
+  42% { opacity: 1; }
+  68% { opacity: 0.55; }
+}
+
+.garland-glow,
+.garland-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.garland-glow {
+  animation: garland-glow 2.6s ease-in-out infinite;
+}
+
+.garland-bulb {
+  animation: garland-bulb 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garland-glow,
+  .garland-bulb {
+    animation: none;
+  }
+
+  .garland-glow {
+    opacity: 0.4;
+  }
+}
