@@ -247,10 +247,10 @@ button,
 
 @keyframes snow-fall {
   0% {
-    transform: translate3d(0, -12vh, 0) rotate(0deg);
+    transform: translate3d(0, -12vh, 0);
   }
   100% {
-    transform: translate3d(var(--snow-drift), 112vh, 0) rotate(360deg);
+    transform: translate3d(var(--snow-drift), 112vh, 0);
   }
 }
 
@@ -259,11 +259,11 @@ button,
   top: 0;
   color: #f7fbff;
   line-height: 1;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
   animation-name: snow-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   user-select: none;
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -74,10 +74,10 @@ const STROKE = 10;
 const RADIUS = 194;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GLASS =
-  'bg-white/[0.03] border border-white/[0.05] rounded-2xl p-5 backdrop-blur-sm';
-/** Same glass, shorter, for the timer's "in play" and average-stack cards. */
+  'bg-white/[0.04] border border-white/[0.05] rounded-2xl p-5';
+/** Same plate, shorter, for the timer's "in play" and average-stack cards. */
 const GLASS_TIGHT =
-  'bg-white/[0.03] border border-white/[0.05] rounded-2xl px-4 py-2 backdrop-blur-sm';
+  'bg-white/[0.04] border border-white/[0.05] rounded-2xl px-4 py-2';
 
 function formatClock(totalSeconds: number): string {
   const safe = Math.max(0, Math.ceil(totalSeconds));
@@ -646,7 +646,7 @@ export function AdminBlindsTimer() {
                   alt=""
                   className="pointer-events-none absolute bottom-[calc(100%-12px)] left-1/2 z-20 h-[260px] w-auto max-w-none -translate-x-1/2 object-contain object-bottom"
                 />
-                <section className="relative z-10 w-full min-w-0 overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.03] px-4 pb-3 pt-2 text-center backdrop-blur-sm">
+                <section className="relative z-10 w-full min-w-0 overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.04] px-4 pb-3 pt-2 text-center">
                   <p className="text-[11px] font-800 uppercase tracking-[0.28em] text-[#D99962] wide:text-xs">
                     CHIPLEADER
                   </p>
@@ -684,15 +684,6 @@ export function AdminBlindsTimer() {
                   className="pointer-events-none h-full w-full -rotate-90"
                   aria-hidden
                 >
-                  <defs>
-                    <filter id="timer-glow" x="-20%" y="-20%" width="140%" height="140%">
-                      <feGaussianBlur stdDeviation="3" result="blur" />
-                      <feMerge>
-                        <feMergeNode in="blur" />
-                        <feMergeNode in="SourceGraphic" />
-                      </feMerge>
-                    </filter>
-                  </defs>
                   <circle
                     cx={CIRCLE_SIZE / 2}
                     cy={CIRCLE_SIZE / 2}
@@ -711,8 +702,6 @@ export function AdminBlindsTimer() {
                     strokeLinecap="round"
                     strokeDasharray={CIRCUMFERENCE}
                     strokeDashoffset={dashOffset}
-                    filter="url(#timer-glow)"
-                    className="transition-all duration-1000 linear"
                   />
                 </svg>
                 {/* Clip to the inner ring so type can be large without leaving the circle. */}
@@ -829,14 +818,14 @@ export function AdminBlindsTimer() {
               ) : null}
             </section>
             {hand || (tournament && isBossEvent(tournament) && bossPlayers(tournament.participants).length > 0) ? (
-              <section className="flex min-h-0 w-full flex-1 flex-col self-end overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.03] px-3 pb-3 pt-3 text-center backdrop-blur-sm">
+              <section className="flex min-h-0 w-full flex-1 flex-col self-end overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.04] px-3 pb-3 pt-3 text-center">
                 {tournament && isBossEvent(tournament) ? (
                   (() => {
                     const bosses = bossPlayers(tournament.participants);
                     if (bosses.length === 0) return null;
                     return (
                       <div className="min-h-0 flex-1 overflow-y-auto text-left">
-                        <p className="sticky top-0 bg-[#0A0908]/80 pb-1 text-sm wide:text-base font-800 uppercase tracking-[0.08em] text-[#f87171] backdrop-blur-sm">
+                        <p className="sticky top-0 bg-[#0A0908] pb-1 text-sm wide:text-base font-800 uppercase tracking-[0.08em] text-[#f87171]">
                           BOSS · {bosses.length}
                         </p>
                         <ul className="mt-1 space-y-1">
