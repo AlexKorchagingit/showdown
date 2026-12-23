@@ -80,6 +80,8 @@ describe('isolated shop and one-time wallet claims',() => {
     baseline=sourceHash();
     localSql(migration()); localSql(migration()); localSql(grantMigration()); localSql(grantMigration());
     localSql(readFileSync('supabase/migrations/20260921_char_karen.sql','utf8'));
+    localSql(readFileSync('supabase/migrations/20260921_char_karen_reward.sql','utf8'));
+    localSql(readFileSync('supabase/migrations/20261223_char_kirill_mara.sql','utf8'));
     for(let attempt=0;attempt<20;attempt++) {
       if((await rpc('club_wallet_snapshot',anon)).status!==404) break;
       await new Promise((resolve)=>setTimeout(resolve,100));
@@ -112,6 +114,10 @@ describe('isolated shop and one-time wallet claims',() => {
     const wallet=await snapshot(buyer);
     expect(wallet.owned_items).not.toContain('char_karen');
     expect(wallet.catalog.find((row)=>row.id==='char_karen')).toMatchObject({name:'Карен',price:0,buyable:false});
+    expect((await rpc('club_buy_item',buyer,purchase('char_kirill_mara'))).status).toBeGreaterThanOrEqual(400);
+    expect((await rpc('club_equip_item',buyer,{p_request_id:randomUUID(),p_item_id:'char_kirill_mara'})).status).toBe(403);
+    expect((await snapshot(buyer)).owned_items).not.toContain('char_kirill_mara');
+    expect((await snapshot(buyer)).catalog.find((row)=>row.id==='char_kirill_mara')).toMatchObject({name:'Кирилл Mara',price:0,buyable:false});
   });
   it('denies anonymous RPCs and direct access to new private objects; snapshots are own-only',async () => {
     for(const [name,args] of [['club_wallet_snapshot',{}],['club_buy_item',purchase()],
