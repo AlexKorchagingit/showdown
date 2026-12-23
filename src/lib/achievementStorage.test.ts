@@ -23,5 +23,10 @@ describe('achievementStorage helpers', () => {
     expect(karen?.target).toBeUndefined();
     expect(karen?.completed).toBe(false);
     expect(karen?.imageUrl).toContain('/achievements/knock-karen.webp');
+    const kirill = resolveAchievements(merged).find((row) => row.id === 'knock-kirill-mara');
+    expect(kirill?.title).toBe('Выбить Кирилла Mara');
+    expect(kirill?.target).toBeUndefined();
+    expect(kirill?.completed).toBe(false);
+    expect(kirill?.imageUrl).toContain('/achievements/knock-kirill-mara.webp');
   });
 });

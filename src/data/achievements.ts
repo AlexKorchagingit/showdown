@@ -212,6 +212,13 @@ export const ACHIEVEMENTS: Achievement[] = [
     imageUrl: art('knock-karen'),
     tier: 'ruby',
   },
+  {
+    id: 'knock-kirill-mara',
+    title: 'Выбить Кирилла Mara',
+    description: 'Выбить Кирилла Mara из турнира. Награда: персонаж Кирилл Mara.',
+    imageUrl: art('knock-kirill-mara'),
+    tier: 'ruby',
+  },
 ];
 
 export function isAchievementDone(a: Achievement): boolean {

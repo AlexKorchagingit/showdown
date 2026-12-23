@@ -29,6 +29,7 @@ const CHARACTER_AVATAR_FILES: Record<string, string> = {
   char_baron: 'baron.png',
   char_king: 'king.png',
   char_karen: 'karen.png',
+  char_kirill_mara: 'kirill_mara.png',
 };
 
 export const DEFAULT_AVATAR_URL = asset(`/avatars/${DEFAULT_AVATAR_FILE}`);
@@ -50,6 +51,7 @@ export const CHARACTER_PROFILE_LEFT: Record<string, string> = {
   char_baron: '22%',
   char_duchess: '26%',
   char_karen: '22%',
+  char_kirill_mara: '22%',
 };
 
 export function characterProfileLeft(id: string): string {
@@ -68,6 +70,7 @@ const CHARACTERS: ShopItem[] = [
   { id: 'char_baron',   type: 'character', name: 'Барон',     image: asset('/characters/char_baron.png'),   price: 12000 },
   { id: 'char_king',    type: 'character', name: 'Король',    image: asset('/characters/char_king.png'),    price: 25000 },
   { id: 'char_karen',   type: 'character', name: 'Карен',     image: asset('/characters/char_karen.png'),   price: 0, buyable: false },
+  { id: 'char_kirill_mara', type: 'character', name: 'Кирилл Mara', image: asset('/characters/char_kirill_mara.png'), price: 0, buyable: false },
 ];
 
 /** Paid arts only — `bg_1.jpg` is a duplicate of the free base background. */

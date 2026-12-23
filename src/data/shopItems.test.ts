@@ -28,3 +28,23 @@ describe('Karen achievement character', () => {
     expect(avatarUrlForChar('char_karen')).toContain('/avatars/karen.png');
   });
 });
+
+describe('Kirill Mara achievement character', () => {
+  it('is in the shop catalogue but is not a free starter skin', () => {
+    const cat = findShopItem('char_kirill_mara');
+    expect(cat).toMatchObject({
+      id: 'char_kirill_mara',
+      type: 'character',
+      name: 'Кирилл Mara',
+      price: 0,
+      buyable: false,
+    });
+    expect(cat?.image).toContain('/characters/char_kirill_mara.png');
+    expect(isIncludedFree(cat!)).toBe(false);
+    expect(FREE_ITEM_IDS).not.toContain('char_kirill_mara');
+  });
+
+  it('uses the dedicated head-shot for lists and rating', () => {
+    expect(avatarUrlForChar('char_kirill_mara')).toContain('/avatars/kirill_mara.png');
+  });
+});
