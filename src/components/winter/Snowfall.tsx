@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 type Flake = {
   left: string;
   size: number;
@@ -36,7 +38,8 @@ const HALL: Flake[] = [
   { left: '55%', size: 14, duration: 19, delay: -15, drift: '10px', opacity: 0.42, rest: '14%', glyph: '•' },
 ];
 
-export function Snowfall({ hall = false }: { hall?: boolean }) {
+/** Decorative snow. Memoized so the timer clock does not rebuild the flakes four times a second. */
+export const Snowfall = memo(function Snowfall({ hall = false }: { hall?: boolean }) {
   const flakes = hall ? HALL : PHONE;
   return (
     <div className="pointer-events-none absolute inset-0 z-[45] overflow-hidden" aria-hidden>
@@ -59,4 +62,4 @@ export function Snowfall({ hall = false }: { hall?: boolean }) {
       ))}
     </div>
   );
-}
+});
