@@ -19,8 +19,6 @@ import { attendedRatingPlayers, clubRatingPlayers } from '../lib/clubRating';
 import { collectPlayerGameHistory, computePlayerAdminStats, playerWinHistory, summarizePlayerGameHistory } from '../lib/playerAnalytics';
 import { isActiveTransaction } from '../lib/transactionVoid';
 import { AdminPlayerStats } from '../components/admin/AdminPlayerStats';
-import { Snowdrift } from '../components/winter/WinterOrnaments';
-import { useWinterTheme } from '../context/WinterThemeContext';
 import { DebtPaymentModal } from '../components/admin/DebtPaymentModal';
 import { GameHistorySheet } from '../components/GameHistorySheet';
 import type { Transaction } from '../types/finance';
@@ -50,7 +48,6 @@ export function ProfilePage() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const [winsOpen, setWinsOpen] = useState(false);
   const [debtPayOpen, setDebtPayOpen] = useState(false);
-  const winter = useWinterTheme().enabled;
   const [debtPayBusy, setDebtPayBusy] = useState(false);
 
   const readOnly = Boolean(playerId);
@@ -182,8 +179,6 @@ export function ProfilePage() {
         className={PROFILE_CAT_CLASS}
         style={{ left: characterProfileLeft(displayCharId) }}
       />
-      {winter ? <Snowdrift /> : null}
-
       {/* Header card */}
       <div className="relative z-10 mx-4 mt-2 px-4 pt-2 pb-1 rounded-2xl bg-[#110b09]/40 backdrop-blur-md border border-[#D99962]/20">
         {!readOnly && (
