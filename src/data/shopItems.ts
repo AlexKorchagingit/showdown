@@ -42,6 +42,7 @@ export function avatarUrlForChar(charId: string | undefined | null): string {
 
 /** Profile portrait offset — some arts sit too far left in the frame. */
 export const CHARACTER_PROFILE_LEFT: Record<string, string> = {
+  char_base: '20%',
   char_cowboy: '26%',
   char_fortune: '26%',
   char_knight: '22%',
@@ -49,9 +50,9 @@ export const CHARACTER_PROFILE_LEFT: Record<string, string> = {
   char_mage: '30%',
   char_villain: '26%',
   char_baron: '22%',
-  char_duchess: '26%',
-  char_karen: '22%',
-  char_kirill_mara: '22%',
+  char_duchess: '24%',
+  char_karen: '24%',
+  char_kirill_mara: '24%',
 };
 
 export function characterProfileLeft(id: string): string {
