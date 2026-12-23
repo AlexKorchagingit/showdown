@@ -50,9 +50,9 @@ export const CHARACTER_PROFILE_LEFT: Record<string, string> = {
   char_mage: '30%',
   char_villain: '26%',
   char_baron: '22%',
-  char_duchess: '24%',
+  char_duchess: '22%',
   char_karen: '24%',
-  char_kirill_mara: '24%',
+  char_kirill_mara: '26%',
 };
 
 export function characterProfileLeft(id: string): string {
