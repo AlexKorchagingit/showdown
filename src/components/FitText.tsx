@@ -15,6 +15,7 @@ export function FitText({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const fittedText = useRef<string | null>(null);
 
   useLayoutEffect(() => {
     const box = boxRef.current;
@@ -27,6 +28,7 @@ export function FitText({
       const width = inner.scrollWidth;
       if (available <= 0 || width <= 0) return;
       inner.style.transform = `scale(${Math.min(1, available / width)})`;
+      fittedText.current = inner.textContent ?? '';
     };
 
     fit();
@@ -34,7 +36,23 @@ export function FitText({
     observer.observe(box);
     observer.observe(inner);
     return () => observer.disconnect();
-  }, [children, maxPx]);
+  }, [maxPx]);
+
+  // The timer clock re-renders this four times a second. Remeasuring only when
+  // the shown text changes keeps those ticks from forcing layout.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = innerRef.current;
+    if (!box || !inner) return;
+    const text = inner.textContent ?? '';
+    if (text === fittedText.current) return;
+    inner.style.transform = 'scale(1)';
+    const available = box.clientWidth;
+    const width = inner.scrollWidth;
+    if (available <= 0 || width <= 0) return;
+    inner.style.transform = `scale(${Math.min(1, available / width)})`;
+    fittedText.current = text;
+  });
 
   return (
     <div
