@@ -164,7 +164,7 @@ function Header({
 }) {
   return (
     <header
-      className={`flex-shrink-0 flex items-center justify-between px-5 py-2 ${winter ? 'pt-16' : ''}`}
+      className={`flex-shrink-0 flex items-center justify-between px-5 py-2 ${winter ? 'pt-8' : ''}`}
       style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}
     >
       <div className="flex items-center gap-3 min-w-0">
