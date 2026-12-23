@@ -47,7 +47,7 @@ export function TournamentsPage() {
     <div className="relative flex flex-col h-full bg-obsidian">
       {winter ? <Garland /> : null}
       {/* Header + tabs */}
-      <div className={`flex-shrink-0 px-5 pb-4 space-y-4 ${winter ? 'pt-10' : 'pt-6'}`}>
+      <div className={`flex-shrink-0 px-5 pb-4 space-y-4 ${winter ? 'pt-[4.75rem]' : 'pt-6'}`}>
         <h1 className="text-center text-[17px] font-800 tracking-[0.25em] text-white uppercase">
           ТУРНИРЫ
         </h1>
