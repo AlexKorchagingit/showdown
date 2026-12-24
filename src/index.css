@@ -245,34 +245,6 @@ button,
   }
 }
 
-@keyframes snow-fall {
-  0% {
-    transform: translate3d(0, -12vh, 0);
-  }
-  100% {
-    transform: translate3d(var(--snow-drift), 112vh, 0);
-  }
-}
-
-.snowflake {
-  position: absolute;
-  top: 0;
-  color: #f7fbff;
-  line-height: 1;
-  animation-name: snow-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  user-select: none;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .snowflake {
-    animation: none;
-    top: var(--snow-rest);
-  }
-}
-
 @keyframes garland-glow {
   0%, 100% { opacity: 0.04; }
   42% { opacity: 0.95; }
