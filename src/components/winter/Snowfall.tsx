@@ -1,65 +1,110 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 type Flake = {
-  left: string;
-  size: number;
-  duration: number;
-  delay: number;
-  drift: string;
+  x: number;
+  y: number;
+  radius: number;
+  speed: number;
+  drift: number;
+  phase: number;
   opacity: number;
-  rest: string;
-  glyph: string;
 };
 
-const PHONE: Flake[] = [
-  { left: '6%', size: 13, duration: 16, delay: -2, drift: '16px', opacity: 0.8, rest: '12%', glyph: '❄' },
-  { left: '18%', size: 9, duration: 19, delay: -8, drift: '-12px', opacity: 0.55, rest: '38%', glyph: '•' },
-  { left: '31%', size: 15, duration: 14, delay: -5, drift: '22px', opacity: 0.7, rest: '64%', glyph: '❄' },
-  { left: '44%', size: 8, duration: 21, delay: -11, drift: '-8px', opacity: 0.5, rest: '22%', glyph: '✻' },
-  { left: '57%', size: 12, duration: 17, delay: -3, drift: '10px', opacity: 0.75, rest: '78%', glyph: '❄' },
-  { left: '69%', size: 10, duration: 18, delay: -14, drift: '-18px', opacity: 0.6, rest: '48%', glyph: '•' },
-  { left: '81%', size: 16, duration: 15, delay: -7, drift: '14px', opacity: 0.72, rest: '8%', glyph: '❄' },
-  { left: '92%', size: 9, duration: 20, delay: -1, drift: '-6px', opacity: 0.5, rest: '70%', glyph: '✻' },
-  { left: '12%', size: 11, duration: 22, delay: -16, drift: '8px', opacity: 0.45, rest: '86%', glyph: '•' },
-  { left: '50%', size: 14, duration: 13, delay: -9, drift: '-14px', opacity: 0.66, rest: '30%', glyph: '❄' },
-  { left: '74%', size: 8, duration: 18, delay: -12, drift: '20px', opacity: 0.48, rest: '55%', glyph: '✻' },
-  { left: '38%', size: 10, duration: 16, delay: -4, drift: '-10px', opacity: 0.58, rest: '92%', glyph: '•' },
-];
+function makeFlakes(width: number, height: number, hall: boolean): Flake[] {
+  const count = hall ? 18 : 12;
+  return Array.from({ length: count }, (_, index) => ({
+    x: ((index * 47) % 100) / 100 * width,
+    y: ((index * 29) % 100) / 100 * height,
+    radius: hall && index % 4 === 0 ? 5.5 : 2.4 + (index % 3) * 0.8,
+    speed: 22 + (index % 5) * 7,
+    drift: ((index % 5) - 2) * 10,
+    phase: index * 0.7,
+    opacity: 0.38 + (index % 4) * 0.1,
+  }));
+}
 
-const HALL: Flake[] = [
-  ...PHONE,
-  { left: '3%', size: 22, duration: 12, delay: -6, drift: '28px', opacity: 0.55, rest: '18%', glyph: '❄' },
-  { left: '24%', size: 18, duration: 15, delay: -10, drift: '-22px', opacity: 0.5, rest: '42%', glyph: '❄' },
-  { left: '47%', size: 26, duration: 11, delay: -3, drift: '18px', opacity: 0.46, rest: '66%', glyph: '❄' },
-  { left: '63%', size: 20, duration: 14, delay: -8, drift: '-16px', opacity: 0.52, rest: '28%', glyph: '❄' },
-  { left: '86%', size: 24, duration: 13, delay: -1, drift: '24px', opacity: 0.48, rest: '74%', glyph: '❄' },
-  { left: '15%', size: 16, duration: 17, delay: -13, drift: '12px', opacity: 0.4, rest: '50%', glyph: '✻' },
-  { left: '72%', size: 19, duration: 16, delay: -5, drift: '-20px', opacity: 0.44, rest: '84%', glyph: '❄' },
-  { left: '55%', size: 14, duration: 19, delay: -15, drift: '10px', opacity: 0.42, rest: '14%', glyph: '•' },
-];
+function drawFlakes(ctx: CanvasRenderingContext2D, flakes: Flake[]) {
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.fillStyle = '#f7fbff';
+  for (const flake of flakes) {
+    ctx.globalAlpha = flake.opacity * 0.35;
+    ctx.beginPath();
+    ctx.arc(flake.x, flake.y, flake.radius * 1.7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = flake.opacity;
+    ctx.beginPath();
+    ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 
-/** Decorative snow. Memoized so the timer clock does not rebuild the flakes four times a second. */
+/** One canvas, a handful of dots. The clock can tick without rebuilding snow. */
 export const Snowfall = memo(function Snowfall({ hall = false }: { hall?: boolean }) {
-  const flakes = hall ? HALL : PHONE;
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const host = canvas?.parentElement;
+    if (!canvas || !host) return;
+
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flakes: Flake[] = [];
+    let width = 0;
+    let height = 0;
+    let frame = 0;
+    let last = 0;
+    let running = true;
+
+    const fit = () => {
+      width = host.clientWidth;
+      height = host.clientHeight;
+      canvas.width = Math.max(1, width);
+      canvas.height = Math.max(1, height);
+      flakes = makeFlakes(width, height, hall);
+      drawFlakes(ctx, flakes);
+    };
+
+    const tick = (now: number) => {
+      if (!running) return;
+      frame = window.requestAnimationFrame(tick);
+      if (document.visibilityState !== 'visible') return;
+      if (now - last < 33) return;
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.033);
+      last = now;
+      for (const flake of flakes) {
+        flake.y += flake.speed * dt;
+        flake.x += Math.sin(now / 900 + flake.phase) * flake.drift * dt;
+        if (flake.y - flake.radius > height) {
+          flake.y = -flake.radius;
+          flake.x = Math.random() * width;
+        }
+        if (flake.x < -8) flake.x = width + 8;
+        if (flake.x > width + 8) flake.x = -8;
+      }
+      drawFlakes(ctx, flakes);
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(host);
+    if (!reduced) frame = window.requestAnimationFrame(tick);
+
+    return () => {
+      running = false;
+      window.cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [hall]);
+
   return (
-    <div className="pointer-events-none absolute inset-0 z-[45] overflow-hidden" aria-hidden>
-      {flakes.map((flake, index) => (
-        <span
-          key={index}
-          className="snowflake"
-          style={{
-            left: flake.left,
-            fontSize: flake.size,
-            opacity: flake.opacity,
-            animationDuration: `${flake.duration}s`,
-            animationDelay: `${flake.delay}s`,
-            ['--snow-drift' as string]: flake.drift,
-            ['--snow-rest' as string]: flake.rest,
-          }}
-        >
-          {flake.glyph}
-        </span>
-      ))}
-    </div>
+    <canvas
+      ref={canvasRef}
+      className="pointer-events-none absolute inset-0 z-[45] h-full w-full"
+      aria-hidden
+    />
   );
 });
