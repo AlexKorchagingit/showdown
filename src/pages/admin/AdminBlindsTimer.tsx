@@ -64,8 +64,6 @@ import { timerStageFor, timerStageTransform } from '../../lib/timerStage';
 import { visibleHand } from '../../lib/pokerCards';
 import { HandOfDayCards } from '../../components/HandOfDay';
 import { bossPlayers, isBossEvent } from '../../lib/bossFormat';
-import { useWinterTheme } from '../../context/WinterThemeContext';
-import { Snowfall } from '../../components/winter/Snowfall';
 import { useLocalTournamentTimer } from '../../hooks/useLocalTournamentTimer';
 
 const SETTINGS_ROUTE = '/admin/blinds/settings';
@@ -518,11 +516,10 @@ export function AdminBlindsTimer() {
       : 'Break'
     : `Level ${levelNumber}`;
 
-  const winter = useWinterTheme().enabled;
-
+  // Snow stays off the main clock and every separate timer. Falling flakes
+  // over the scaled stage freeze the hall screen.
   return (
     <div ref={setRootEl} className="relative h-full w-full min-h-0 overflow-hidden text-white bg-[#0A0908]">
-      {winter ? <Snowfall hall /> : null}
       <div
         className={stage.scaled ? 'timer-stage absolute' : 'absolute inset-0'}
         style={stageStyle}
