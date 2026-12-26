@@ -6,18 +6,6 @@ export type MysteryDenomination = (typeof MYSTERY_DENOMINATIONS)[number];
 /** Base model for 24 envelopes. Shares sum to an average of 100. */
 const BASE_SHARES = [16, 4, 2, 1, 1] as const;
 
-/**
- * Default redraw permission. Small envelopes may be redrawn once.
- * Rare large envelopes are final. The admin can change this before the first draw.
- */
-export const MYSTERY_REDRAW_DEFAULT: Record<MysteryDenomination, boolean> = {
-  50: true,
-  100: true,
-  200: false,
-  300: false,
-  500: false,
-};
-
 export type MysteryEnvelopeSet = {
   entryCount: number;
   budget: number;

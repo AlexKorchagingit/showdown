@@ -41,7 +41,6 @@ export type MysteryAdminState = {
   free_attempts: number;
   cashier_mismatch: boolean;
   frozen_mismatch: boolean;
-  redraw: Record<string, boolean>;
   denominations: MysteryDenominationStat[];
   participants: MysteryAdminParticipant[];
 };
@@ -50,7 +49,6 @@ export type MysteryPlayerResult = {
   id: string;
   denomination: number;
   created_at: string;
-  can_redraw: boolean;
 };
 
 export type MysteryPlayerState = {
@@ -70,7 +68,6 @@ export type MysteryDrawResult = {
   result_id: string;
   attempt_id: string;
   denomination: number;
-  can_redraw: boolean;
   points: number;
 };
 
@@ -127,20 +124,6 @@ export async function setMysteryDrawing(tournamentId: string, enabled: boolean):
   return data as MysteryAdminState;
 }
 
-export async function setMysteryRedraw(
-  tournamentId: string,
-  denomination: number,
-  allowed: boolean,
-): Promise<MysteryAdminState> {
-  const { data, error } = await supabase.rpc('club_mystery_set_redraw', {
-    p_tournament_id: tournamentId,
-    p_denomination: denomination,
-    p_allowed: allowed,
-  });
-  if (error) rpcError(error, 'Не удалось сохранить правило перетягивания');
-  return data as MysteryAdminState;
-}
-
 export async function markMysteryBust(
   tournamentId: string,
   entryId: string,
@@ -175,21 +158,6 @@ export async function drawMysteryEnvelopeFor(
     p_request_id: requestId,
   });
   if (error) rpcError(error, 'Не удалось вытянуть конверт');
-  return data as MysteryDrawResult;
-}
-
-export async function redrawMysteryEnvelope(
-  tournamentId: string,
-  resultId: string,
-  requestId: string,
-  admin: boolean,
-): Promise<MysteryDrawResult> {
-  const { data, error } = await supabase.rpc(admin ? 'club_mystery_admin_redraw' : 'club_mystery_redraw', {
-    p_tournament_id: tournamentId,
-    p_result_id: resultId,
-    p_request_id: requestId,
-  });
-  if (error) rpcError(error, 'Не удалось перетянуть конверт');
   return data as MysteryDrawResult;
 }
 

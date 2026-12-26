@@ -15,9 +15,7 @@ import {
   loadMysteryPlayerState,
   markMysteryBust,
   rebuildMysterySet,
-  redrawMysteryEnvelope,
   setMysteryDrawing,
-  setMysteryRedraw,
   type MysteryAdminState,
   type MysteryPlayerState,
 } from '../lib/mysteryApi';
@@ -185,25 +183,6 @@ export function MysteryPage({ admin }: { admin: boolean }) {
                 Пересобрать набор
               </button>
             ) : null}
-
-            <div className="rounded-2xl p-4 space-y-2" style={CARD}>
-              <p className="text-[12px] font-700" style={{ color: '#A39B98' }}>Перетягивание по номиналу</p>
-              {[50, 100, 200, 300, 500].map((denom) => (
-                <label key={denom} className="flex items-center justify-between text-[13px]">
-                  <span>+{denom}</span>
-                  <input
-                    type="checkbox"
-                    disabled={Boolean(adminState.first_draw_at)}
-                    checked={Boolean(adminState.redraw[String(denom)])}
-                    onChange={(event) => {
-                      void setMysteryRedraw(id, denom, event.target.checked).then(setAdminState).catch((err) => {
-                        setError(err instanceof Error ? err.message : 'Ошибка');
-                      });
-                    }}
-                  />
-                </label>
-              ))}
-            </div>
           </div>
         ) : null}
 
@@ -295,11 +274,6 @@ export function MysteryPage({ admin }: { admin: boolean }) {
                     await reload();
                     return drawn;
                   }}
-                  onRedraw={async (resultId) => {
-                    const drawn = await redrawMysteryEnvelope(id, resultId, requestId(), true);
-                    await reload();
-                    return drawn;
-                  }}
                 />
               </>
             ) : null}
@@ -314,11 +288,6 @@ export function MysteryPage({ admin }: { admin: boolean }) {
             denominations={playerState.denominations}
             onDraw={async () => {
               const drawn = await drawMysteryEnvelope(id, requestId());
-              await reload();
-              return drawn;
-            }}
-            onRedraw={async (resultId) => {
-              const drawn = await redrawMysteryEnvelope(id, resultId, requestId(), false);
               await reload();
               return drawn;
             }}

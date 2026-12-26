@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MYSTERY_REDRAW_DEFAULT,
   mysteryEnvelopeSet,
   mysterySetIsExact,
 } from './mysteryEnvelopes';
@@ -41,15 +40,5 @@ describe('mystery envelope set', () => {
     expect(set.entryCount).toBe(30);
     expect(set.budget).toBe(3000);
     expect(mysteryEnvelopeSet(firstEntries).entryCount).toBe(25);
-  });
-
-  it('allows redraw by default only for +50 and +100', () => {
-    expect(MYSTERY_REDRAW_DEFAULT).toEqual({
-      50: true,
-      100: true,
-      200: false,
-      300: false,
-      500: false,
-    });
   });
 });

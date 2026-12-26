@@ -4,7 +4,6 @@ import { DenominationMark } from './DenominationMark';
 type DrawResult = {
   result_id: string;
   denomination: number;
-  can_redraw: boolean;
 };
 
 const OPEN_DISTANCE = 140;
@@ -22,14 +21,12 @@ export function EnvelopeDraw({
   availableDraws,
   denominations,
   onDraw,
-  onRedraw,
 }: {
   disabled: boolean;
   blockedReason: string | null;
   availableDraws: number;
   denominations: number[];
   onDraw: () => Promise<DrawResult>;
-  onRedraw: (resultId: string) => Promise<DrawResult>;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [progress, setProgress] = useState(0);
@@ -148,23 +145,6 @@ export function EnvelopeDraw({
         <DenominationMark value={result.denomination} />
         <p className="text-[14px] font-700 text-white">+{result.denomination} очков</p>
         <div className="flex flex-col gap-2">
-          {result.can_redraw ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                void onRedraw(result.result_id)
-                  .then((next) => setResult(next))
-                  .catch((err) => setError(err instanceof Error ? err.message : 'Не удалось перетянуть'))
-                  .finally(() => setBusy(false));
-              }}
-              className="w-full py-3 rounded-xl text-[14px] font-700"
-              style={{ background: 'rgba(217,153,98,0.14)', color: '#F2D8A7', border: '1px solid rgba(217,153,98,0.4)' }}
-            >
-              Перетянуть
-            </button>
-          ) : null}
           <button
             type="button"
             onClick={() => {

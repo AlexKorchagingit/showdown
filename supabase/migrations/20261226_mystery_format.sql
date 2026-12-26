@@ -1,4 +1,4 @@
--- Mystery format: server-owned envelope set, draws, redraws, and cancel.
+-- Mystery format: server-owned envelope set, draws, and cancel.
 -- Other formats keep the existing knockout scoring.
 begin;
 set local lock_timeout = '5s';
@@ -24,11 +24,6 @@ create table if not exists public.mystery_settings (
   first_entry_count integer not null default 0,
   rebuy_count integer not null default 0,
   point_budget integer not null default 0,
-  redraw_50 boolean not null default true,
-  redraw_100 boolean not null default true,
-  redraw_200 boolean not null default false,
-  redraw_300 boolean not null default false,
-  redraw_500 boolean not null default false,
   updated_at timestamptz not null default now()
 );
 
@@ -72,7 +67,6 @@ create table if not exists public.mystery_attempts (
   entry_id text not null,
   kind text not null check (kind in ('bust', 'winner', 'remaining')),
   used boolean not null default false,
-  redraw_used boolean not null default false,
   created_at timestamptz not null default now(),
   constraint mystery_attempts_entry_unique unique (tournament_id, entry_id)
 );
@@ -85,7 +79,7 @@ create table if not exists public.mystery_results (
   entry_id text not null,
   envelope_id text not null references public.mystery_envelopes (id) on delete restrict,
   denomination integer not null check (denomination > 0),
-  status text not null check (status in ('active', 'redrawn', 'cancelled')),
+  status text not null check (status in ('active', 'cancelled')),
   actor_id text,
   drawn_by_admin boolean not null default false,
   created_at timestamptz not null default now()
@@ -139,6 +133,20 @@ create index if not exists mystery_envelopes_available_idx on public.mystery_env
 create index if not exists mystery_attempts_participant_idx on public.mystery_attempts (tournament_id, participant_id, used);
 create index if not exists mystery_results_participant_idx on public.mystery_results (tournament_id, participant_id, status);
 create index if not exists mystery_batches_tournament_idx on public.mystery_batches (tournament_id);
+
+-- A database that already received the earlier Mystery draft must lose redraw.
+drop function if exists public.club_mystery_redraw(text, text, uuid);
+drop function if exists public.club_mystery_admin_redraw(text, text, uuid);
+drop function if exists public.club_mystery_set_redraw(text, integer, boolean);
+drop function if exists club_private.mystery_redraw(text, text, uuid, boolean);
+drop function if exists club_private.mystery_redraw_allowed(public.mystery_settings, integer);
+alter table public.mystery_settings
+  drop column if exists redraw_50,
+  drop column if exists redraw_100,
+  drop column if exists redraw_200,
+  drop column if exists redraw_300,
+  drop column if exists redraw_500;
+alter table public.mystery_attempts drop column if exists redraw_used;
 
 alter table public.mystery_settings enable row level security;
 alter table public.mystery_batches enable row level security;
@@ -399,22 +407,6 @@ begin
   select * into v_row from public.mystery_settings where tournament_id = p_tournament_id;
   return v_row;
 end;
-$$;
-
-create or replace function club_private.mystery_redraw_allowed(p_settings public.mystery_settings, p_denomination integer)
-returns boolean
-language sql
-immutable
-set search_path = ''
-as $$
-  select case p_denomination
-    when 50 then p_settings.redraw_50
-    when 100 then p_settings.redraw_100
-    when 200 then p_settings.redraw_200
-    when 300 then p_settings.redraw_300
-    when 500 then p_settings.redraw_500
-    else false
-  end;
 $$;
 
 create or replace function club_private.mystery_sync_attempts(p_tournament_id text)
@@ -713,10 +705,6 @@ begin
     'free_attempts', (select count(*) from public.mystery_attempts where tournament_id = p_tournament_id and not used),
     'cashier_mismatch', v_settings.batch_id is not null and v_settings.first_draw_at is null and v_live <> v_settings.entry_count,
     'frozen_mismatch', v_settings.first_draw_at is not null and v_live <> v_settings.entry_count,
-    'redraw', jsonb_build_object(
-      '50', v_settings.redraw_50, '100', v_settings.redraw_100, '200', v_settings.redraw_200,
-      '300', v_settings.redraw_300, '500', v_settings.redraw_500
-    ),
     'denominations', coalesce((
       select jsonb_agg(jsonb_build_object(
         'denomination', d.denomination,
@@ -838,18 +826,9 @@ begin
       select jsonb_agg(jsonb_build_object(
         'id', r.id,
         'denomination', r.denomination,
-        'created_at', r.created_at,
-        'can_redraw', r.status = 'active'
-          and v_settings.drawing_enabled
-          and not a.redraw_used
-          and club_private.mystery_redraw_allowed(v_settings, r.denomination)
-          and exists (
-            select 1 from public.mystery_envelopes e
-            where e.tournament_id = p_tournament_id and e.status = 'available' and e.denomination <> r.denomination
-          )
+        'created_at', r.created_at
       ) order by r.created_at)
       from public.mystery_results r
-      join public.mystery_attempts a on a.id = r.attempt_id
       where r.tournament_id = p_tournament_id
         and r.participant_id = v_participant.id
         and r.status = 'active'
@@ -982,40 +961,6 @@ begin
 end;
 $$;
 
-create or replace function public.club_mystery_set_redraw(p_tournament_id text, p_denomination integer, p_allowed boolean)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_actor jsonb := public.club_current_account();
-  v_settings public.mystery_settings%rowtype;
-begin
-  if not club_private.mystery_is_admin(v_actor) then
-    raise exception using errcode = '42501', message = 'Administrator required';
-  end if;
-  if p_denomination not in (50, 100, 200, 300, 500) or p_allowed is null then
-    raise exception using errcode = '22023', message = 'Invalid redraw setting';
-  end if;
-  perform pg_advisory_xact_lock(hashtextextended(p_tournament_id, 0));
-  v_settings := club_private.mystery_ensure_settings(p_tournament_id);
-  select * into v_settings from public.mystery_settings where tournament_id = p_tournament_id for update;
-  if v_settings.first_draw_at is not null then
-    raise exception using errcode = '55000', message = 'Redraw rules are frozen after the first draw';
-  end if;
-  update public.mystery_settings set
-    redraw_50 = case when p_denomination = 50 then p_allowed else redraw_50 end,
-    redraw_100 = case when p_denomination = 100 then p_allowed else redraw_100 end,
-    redraw_200 = case when p_denomination = 200 then p_allowed else redraw_200 end,
-    redraw_300 = case when p_denomination = 300 then p_allowed else redraw_300 end,
-    redraw_500 = case when p_denomination = 500 then p_allowed else redraw_500 end,
-    updated_at = now()
-  where tournament_id = p_tournament_id;
-  return public.club_mystery_admin_state(p_tournament_id);
-end;
-$$;
-
 create or replace function public.club_mystery_mark_bust(p_tournament_id text, p_entry_id text, p_busted boolean)
 returns jsonb
 language plpgsql
@@ -1115,7 +1060,6 @@ declare
   v_result_id text;
   v_payload jsonb;
   v_replay jsonb;
-  v_can_redraw boolean;
 begin
   if v_actor is null then
     raise exception using errcode = '42501', message = 'Sign in required';
@@ -1200,14 +1144,6 @@ begin
   on conflict do nothing;
   update public.mystery_settings set first_draw_at = coalesce(first_draw_at, now()), updated_at = now()
     where tournament_id = p_tournament_id;
-  select * into v_settings from public.mystery_settings where tournament_id = p_tournament_id;
-
-  v_can_redraw := club_private.mystery_redraw_allowed(v_settings, v_envelope.denomination)
-    and exists (
-      select 1 from public.mystery_envelopes
-      where tournament_id = p_tournament_id and status = 'available' and denomination <> v_envelope.denomination
-    );
-
   perform club_private.mystery_log(
     v_actor, v_tournament,
     case when p_admin then 'Вытянул конверт Mystery за участника' else 'Вытянул конверт Mystery' end,
@@ -1232,7 +1168,6 @@ begin
     'result_id', v_result_id,
     'attempt_id', v_attempt.id,
     'denomination', v_envelope.denomination,
-    'can_redraw', v_can_redraw,
     'points', club_private.mystery_points(p_tournament_id, v_participant.id)
   );
   perform club_private.mystery_store_request(v_actor->>'id', p_request_id, 'draw', v_payload, v_replay);
@@ -1257,130 +1192,6 @@ set search_path = ''
 as $$
   select club_private.mystery_draw(p_tournament_id, p_participant_id, p_request_id, true);
 $$;
-
-create or replace function club_private.mystery_redraw(
-  p_tournament_id text,
-  p_result_id text,
-  p_request_id uuid,
-  p_admin boolean
-) returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_actor jsonb := public.club_current_account();
-  v_tournament public.tournaments%rowtype;
-  v_settings public.mystery_settings%rowtype;
-  v_result public.mystery_results%rowtype;
-  v_attempt public.mystery_attempts%rowtype;
-  v_envelope public.mystery_envelopes%rowtype;
-  v_new_id text;
-  v_payload jsonb;
-  v_replay jsonb;
-begin
-  if v_actor is null then
-    raise exception using errcode = '42501', message = 'Sign in required';
-  end if;
-  if p_admin and not club_private.mystery_is_admin(v_actor) then
-    raise exception using errcode = '42501', message = 'Administrator required';
-  end if;
-  v_payload := jsonb_build_object('tournament_id', p_tournament_id, 'result_id', p_result_id, 'admin', p_admin);
-  v_replay := club_private.mystery_replay(v_actor->>'id', p_request_id, 'redraw', v_payload);
-  if v_replay is not null then return v_replay; end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(p_tournament_id, 0));
-  select * into v_tournament from public.tournaments where id = p_tournament_id for update;
-  if not found or v_tournament.event_format is distinct from 'mystery' then
-    raise exception using errcode = '22023', message = 'Tournament is not Mystery';
-  end if;
-  select * into v_settings from public.mystery_settings where tournament_id = p_tournament_id for update;
-  if not found or not v_settings.drawing_enabled then
-    raise exception using errcode = '55000', message = 'Drawing is paused';
-  end if;
-  select * into v_result from public.mystery_results
-    where id = p_result_id and tournament_id = p_tournament_id for update;
-  if not found or v_result.status <> 'active' then
-    raise exception using errcode = '55000', message = 'Result is not active';
-  end if;
-  if not p_admin and not exists (
-    select 1 from public.participants p
-    where p.id = v_result.participant_id and p.tournament_id = p_tournament_id and p.user_id = v_actor->>'id'
-  ) then
-    raise exception using errcode = '42501', message = 'Cannot redraw for another participant';
-  end if;
-  select * into v_attempt from public.mystery_attempts where id = v_result.attempt_id for update;
-  if v_attempt.redraw_used then
-    raise exception using errcode = '55000', message = 'Redraw already used';
-  end if;
-  if not club_private.mystery_redraw_allowed(v_settings, v_result.denomination) then
-    raise exception using errcode = '55000', message = 'Redraw is not allowed for this denomination';
-  end if;
-
-  select * into v_envelope from public.mystery_envelopes
-    where tournament_id = p_tournament_id and status = 'available' and denomination <> v_result.denomination
-    order by random()
-    limit 1
-    for update;
-  if not found then
-    raise exception using errcode = '55000', message = 'No alternative denomination';
-  end if;
-
-  update public.mystery_envelopes set status = 'available' where id = v_result.envelope_id;
-  update public.mystery_results set status = 'redrawn' where id = v_result.id;
-  update public.mystery_envelopes set status = 'drawn' where id = v_envelope.id;
-  update public.mystery_attempts set redraw_used = true where id = v_attempt.id;
-  insert into public.mystery_results(
-    tournament_id, attempt_id, participant_id, entry_id, envelope_id, denomination, status, actor_id, drawn_by_admin
-  ) values (
-    p_tournament_id, v_attempt.id, v_result.participant_id, v_result.entry_id, v_envelope.id, v_envelope.denomination,
-    'active', v_actor->>'id', p_admin
-  ) returning id into v_new_id;
-
-  perform club_private.mystery_log(
-    v_actor, v_tournament, 'Перетянул конверт Mystery',
-    jsonb_build_object(
-      'participant_id', v_result.participant_id,
-      'attempt_id', v_attempt.id,
-      'entry_id', v_result.entry_id,
-      'old_result_id', v_result.id,
-      'old_envelope_id', v_result.envelope_id,
-      'old_denomination', v_result.denomination,
-      'new_result_id', v_new_id,
-      'new_envelope_id', v_envelope.id,
-      'new_denomination', v_envelope.denomination
-    )
-  );
-  perform club_private.mystery_log(
-    v_actor, v_tournament, 'Снял очки Mystery',
-    jsonb_build_object('result_id', v_result.id, 'denomination', v_result.denomination)
-  );
-  perform club_private.mystery_log(
-    v_actor, v_tournament, 'Начислил очки Mystery',
-    jsonb_build_object('result_id', v_new_id, 'denomination', v_envelope.denomination)
-  );
-
-  v_replay := jsonb_build_object(
-    'result_id', v_new_id,
-    'attempt_id', v_attempt.id,
-    'denomination', v_envelope.denomination,
-    'can_redraw', false,
-    'points', club_private.mystery_points(p_tournament_id, v_result.participant_id)
-  );
-  perform club_private.mystery_store_request(v_actor->>'id', p_request_id, 'redraw', v_payload, v_replay);
-  return v_replay;
-end;
-$$;
-
-create or replace function public.club_mystery_redraw(p_tournament_id text, p_result_id text, p_request_id uuid)
-returns jsonb
-language sql security definer set search_path = ''
-as $$ select club_private.mystery_redraw(p_tournament_id, p_result_id, p_request_id, false); $$;
-
-create or replace function public.club_mystery_admin_redraw(p_tournament_id text, p_result_id text, p_request_id uuid)
-returns jsonb
-language sql security definer set search_path = ''
-as $$ select club_private.mystery_redraw(p_tournament_id, p_result_id, p_request_id, true); $$;
 
 create or replace function public.club_mystery_cancel(p_result_id text, p_reason text, p_request_id uuid)
 returns jsonb
@@ -1417,7 +1228,7 @@ begin
 
   update public.mystery_results set status = 'cancelled' where id = v_result.id;
   update public.mystery_envelopes set status = 'available' where id = v_result.envelope_id and status = 'drawn';
-  update public.mystery_attempts set used = false, redraw_used = false where id = v_result.attempt_id;
+  update public.mystery_attempts set used = false where id = v_result.attempt_id;
   delete from public.mystery_consumed
     where tournament_id = v_result.tournament_id and entry_id = v_result.entry_id;
   insert into public.mystery_cancels(tournament_id, result_id, attempt_id, envelope_id, denomination, reason, actor_id)
@@ -1534,7 +1345,6 @@ revoke all on function club_private.mystery_log(jsonb, public.tournaments, text,
 revoke all on function club_private.mystery_participant_id(text, text, text) from public, anon, authenticated;
 revoke all on function club_private.mystery_live_entries(text) from public, anon, authenticated;
 revoke all on function club_private.mystery_ensure_settings(text) from public, anon, authenticated;
-revoke all on function club_private.mystery_redraw_allowed(public.mystery_settings, integer) from public, anon, authenticated;
 revoke all on function club_private.mystery_sync_attempts(text) from public, anon, authenticated;
 revoke all on function club_private.mystery_form_set(text, jsonb, boolean) from public, anon, authenticated;
 revoke all on function club_private.mystery_state_label(public.mystery_settings) from public, anon, authenticated;
@@ -1542,7 +1352,6 @@ revoke all on function club_private.mystery_points(text, text) from public, anon
 revoke all on function club_private.mystery_replay(text, uuid, text, jsonb) from public, anon, authenticated;
 revoke all on function club_private.mystery_store_request(text, uuid, text, jsonb, jsonb) from public, anon, authenticated;
 revoke all on function club_private.mystery_draw(text, text, uuid, boolean) from public, anon, authenticated;
-revoke all on function club_private.mystery_redraw(text, text, uuid, boolean) from public, anon, authenticated;
 revoke all on function club_private.mystery_discard(text, jsonb) from public, anon, authenticated;
 revoke all on function club_private.mystery_credit_close(text, jsonb) from public, anon, authenticated;
 
@@ -1552,12 +1361,9 @@ revoke all on function public.club_mystery_totals(text) from public, anon;
 revoke all on function public.club_mystery_close_registration(text, boolean) from public, anon;
 revoke all on function public.club_mystery_rebuild(text, boolean) from public, anon;
 revoke all on function public.club_mystery_set_drawing(text, boolean) from public, anon;
-revoke all on function public.club_mystery_set_redraw(text, integer, boolean) from public, anon;
 revoke all on function public.club_mystery_mark_bust(text, text, boolean) from public, anon;
 revoke all on function public.club_mystery_draw(text, uuid) from public, anon;
 revoke all on function public.club_mystery_admin_draw(text, text, uuid) from public, anon;
-revoke all on function public.club_mystery_redraw(text, text, uuid) from public, anon;
-revoke all on function public.club_mystery_admin_redraw(text, text, uuid) from public, anon;
 revoke all on function public.club_mystery_cancel(text, text, uuid) from public, anon;
 
 grant execute on function public.club_mystery_admin_state(text) to authenticated;
@@ -1566,12 +1372,9 @@ grant execute on function public.club_mystery_totals(text) to authenticated;
 grant execute on function public.club_mystery_close_registration(text, boolean) to authenticated;
 grant execute on function public.club_mystery_rebuild(text, boolean) to authenticated;
 grant execute on function public.club_mystery_set_drawing(text, boolean) to authenticated;
-grant execute on function public.club_mystery_set_redraw(text, integer, boolean) to authenticated;
 grant execute on function public.club_mystery_mark_bust(text, text, boolean) to authenticated;
 grant execute on function public.club_mystery_draw(text, uuid) to authenticated;
 grant execute on function public.club_mystery_admin_draw(text, text, uuid) to authenticated;
-grant execute on function public.club_mystery_redraw(text, text, uuid) to authenticated;
-grant execute on function public.club_mystery_admin_redraw(text, text, uuid) to authenticated;
 grant execute on function public.club_mystery_cancel(text, text, uuid) to authenticated;
 
 create or replace function club_private.validate_tournament_values(p_values jsonb, p_create boolean)
