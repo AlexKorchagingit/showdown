@@ -49,6 +49,7 @@ const AdminAchievementsEditor = lazy(() => loadWithChunkRecovery(() => import('.
 const AdminFinanceScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminFinanceScreen').then((module) => ({ default: module.AdminFinanceScreen }))));
 const AdminTournamentFinance = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminTournamentFinance').then((module) => ({ default: module.AdminTournamentFinance }))));
 const AdminRubyScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminRubyScreen').then((module) => ({ default: module.AdminRubyScreen }))));
+const AdminRubyWheelScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminRubyWheelScreen').then((module) => ({ default: module.AdminRubyWheelScreen }))));
 const AdminStatisticScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminStatisticScreen').then((module) => ({ default: module.AdminStatisticScreen }))));
 const AdminBirthdaysRoute = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminBirthdaysScreen').then((module) => ({ default: module.AdminBirthdaysRoute }))));
 const AdminLogsScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminLogsScreen').then((module) => ({ default: module.AdminLogsScreen }))));
@@ -150,6 +151,7 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
               <Route path="/admin/finance"         element={<AdminFinanceScreen />} />
               <Route path="/admin/finance/tournaments/:id" element={<AdminTournamentFinance />} />
               <Route path="/admin/ruby"            element={<AdminRubyScreen />} />
+              <Route path="/admin/ruby/wheel"      element={<AdminRubyWheelScreen />} />
               <Route path="/admin/statistic"       element={<AdminStatisticScreen />} />
               <Route path="/admin/achievements/users"      element={<AdminAchievementsUsers />} />
               <Route path="/admin/achievements/edit/:userId" element={<AdminAchievementsEditor />} />

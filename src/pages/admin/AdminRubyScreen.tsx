@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Gem, Search, Users } from 'lucide-react';
 import { matchesPlayerSearch } from '../../lib/playerSearch';
 import { CompactHeader } from '../../components/CompactHeader';
@@ -18,6 +19,7 @@ type GrantTarget =
   | { kind: 'all' };
 
 export function AdminRubyScreen() {
+  const navigate = useNavigate();
   const { email, clubUsers, isLoading, refreshClubUsers, refreshAccount } = useUser();
   const { coins, addCoins } = useProfile();
   const [busy, setBusy] = useState(false);
@@ -119,6 +121,15 @@ export function AdminRubyScreen() {
         className="flex-1 scrollable px-4"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 2rem)' }}
       >
+        <button
+          type="button"
+          onClick={() => navigate('/admin/ruby/wheel')}
+          className="w-full h-12 mb-3 rounded-xl text-[15px] font-800 text-[#0A0908] active:scale-[0.98]"
+          style={{ background: 'linear-gradient(to right, #8C4C27, #D99962)' }}
+        >
+          Колесо
+        </button>
+
         <p className="text-[12px] font-500 mb-3 px-1" style={{ color: '#6B6360' }}>
           Начисление рубинов. Онлайн-игрок получает баланс сразу, остальные — попап при входе.
         </p>
