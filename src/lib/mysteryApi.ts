@@ -10,6 +10,7 @@ export type MysteryAdminParticipant = {
   id: string;
   nickname: string;
   user_id: string | null;
+  knockout_count: number;
   entry_count: number;
   unit_count: number;
   used_attempts: number;
@@ -57,9 +58,12 @@ export type MysteryPlayerState = {
   registration_closed: boolean;
   drawing_enabled: boolean;
   participant_id: string | null;
+  knockout_count: number;
+  drawn_count: number;
   available_draws: number;
   blocked_reason: string | null;
   denominations: number[];
+  denomination_totals: { denomination: number; total: number }[];
   points: number;
   results: MysteryPlayerResult[];
 };
@@ -121,20 +125,6 @@ export async function setMysteryDrawing(tournamentId: string, enabled: boolean):
     p_enabled: enabled,
   });
   if (error) rpcError(error, 'Не удалось изменить вытягивание');
-  return data as MysteryAdminState;
-}
-
-export async function markMysteryBust(
-  tournamentId: string,
-  entryId: string,
-  busted: boolean,
-): Promise<MysteryAdminState> {
-  const { data, error } = await supabase.rpc('club_mystery_mark_bust', {
-    p_tournament_id: tournamentId,
-    p_entry_id: entryId,
-    p_busted: busted,
-  });
-  if (error) rpcError(error, 'Не удалось отметить стек');
   return data as MysteryAdminState;
 }
 

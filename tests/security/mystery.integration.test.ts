@@ -59,9 +59,11 @@ const migrations = [
   '20261024_overlay_prize_pool.sql',
   '20261025_overlay_default_rate.sql',
   '20261125_event_format_and_dealer_hours.sql',
+  '20261126_early_stack_boost.sql',
   '20261129_boss_format.sql',
   '20261212_final_draw_format.sql',
   '20261226_mystery_format.sql',
+  '20261227_mystery_knockout_attempts.sql',
 ];
 
 describe('mystery envelopes', () => {
@@ -133,11 +135,23 @@ describe('mystery envelopes', () => {
     expect(localSql(`select count(*), coalesce(sum(denomination),0) from public.mystery_envelopes where tournament_id='${tournament}';`)).toBe('3|300');
   });
 
-  it('draws on the server, repeats the same request, and rejects another player', async () => {
+  it('grants draws only from cashier knockouts and spends an attempt only after a successful draw', async () => {
     expect((await rpc('club_mystery_set_drawing', admin, { p_tournament_id: tournament, p_enabled: true })).status).toBe(200);
     expect((await rpc('club_mystery_mark_bust', admin, {
       p_tournament_id: tournament, p_entry_id: id('buy2'), p_busted: true,
     })).status).toBe(200);
+
+    const blocked = await rpc('club_mystery_draw', other, { p_tournament_id: tournament, p_request_id: randomUUID() });
+    expect(blocked.status).toBeGreaterThanOrEqual(400);
+    expect(localSql(`select count(*) from public.mystery_results where tournament_id='${tournament}';`)).toBe('0');
+
+    localSql(`update public.participants set knockouts = 2 where id='${tournament}:p1';
+      update public.participants set knockouts = 1 where id='${tournament}:p2';`);
+    expect(localSql(`select knockouts from public.participants where id='${tournament}:p2';`)).toBe('1');
+    expect(localSql(`select pg_get_functiondef('public.club_replace_participants(uuid,text,jsonb)'::regprocedure) like '%event_format=''mystery''%';`)).toBe('t');
+
+    const before = await rpc('club_mystery_player_state', other, { p_tournament_id: tournament });
+    expect(await before.json()).toMatchObject({ knockout_count: 1, drawn_count: 0, available_draws: 1 });
 
     const requestId = randomUUID();
     const first = await rpc('club_mystery_draw', other, { p_tournament_id: tournament, p_request_id: requestId });
@@ -150,30 +164,47 @@ describe('mystery envelopes', () => {
     expect(await again.json()).toMatchObject({ result_id: drawn.result_id, denomination: drawn.denomination });
     expect(localSql(`select count(*) from public.mystery_results where tournament_id='${tournament}' and status='active';`)).toBe('1');
 
+    const exhausted = await rpc('club_mystery_draw', other, { p_tournament_id: tournament, p_request_id: randomUUID() });
+    expect(exhausted.status).toBeGreaterThanOrEqual(400);
+
     const stolen = await rpc('club_mystery_admin_draw', player, {
       p_tournament_id: tournament, p_participant_id: `${tournament}:p1`, p_request_id: randomUUID(),
     });
     expect(stolen.status).toBeGreaterThanOrEqual(400);
 
     const playerState = await rpc('club_mystery_player_state', other, { p_tournament_id: tournament });
-    const body = await playerState.json() as { denominations: number[]; results: unknown[] };
+    const body = await playerState.json() as {
+      denominations: number[];
+      denomination_totals: { denomination: number; total: number }[];
+      results: unknown[];
+      drawn_count: number;
+      knockout_count: number;
+    };
     expect(body.results).toHaveLength(1);
-    expect(JSON.stringify(body)).not.toContain('remaining');
+    expect(body).toMatchObject({ drawn_count: 1, knockout_count: 1 });
+    expect(body.denomination_totals.reduce((sum, row) => sum + row.total, 0)).toBe(3);
+    expect(JSON.stringify(body.denomination_totals)).not.toContain('remaining');
   });
 
   it('cancels an active result by returning the same envelope and the attempt', async () => {
     const resultId = localSql(`select id from public.mystery_results where tournament_id='${tournament}' and status='active' limit 1;`);
     const envelopeId = localSql(`select envelope_id from public.mystery_results where id='${resultId}';`);
+    const denomination = localSql(`select denomination from public.mystery_results where id='${resultId}';`);
+    const totalsBefore = localSql(`select denomination, count(*) from public.mystery_envelopes where tournament_id='${tournament}' group by denomination order by denomination;`);
     const cancelled = await rpc('club_mystery_cancel', admin, {
       p_result_id: resultId, p_reason: 'Ошибка кассы', p_request_id: randomUUID(),
     });
-    expect(cancelled.status).toBe(200);
+    expect(cancelled.status, await cancelled.clone().text()).toBe(200);
     expect(localSql(`select status from public.mystery_envelopes where id='${envelopeId}';`)).toBe('available');
-    expect(localSql(`select used from public.mystery_attempts where tournament_id='${tournament}' and entry_id='${id('buy2')}';`)).toBe('f');
+    expect(localSql(`select denomination from public.mystery_envelopes where id='${envelopeId}';`)).toBe(denomination);
+    expect(localSql(`select denomination, count(*) from public.mystery_envelopes where tournament_id='${tournament}' group by denomination order by denomination;`)).toBe(totalsBefore);
+    const after = await rpc('club_mystery_player_state', other, { p_tournament_id: tournament });
+    expect(await after.json()).toMatchObject({ drawn_count: 0, knockout_count: 1, available_draws: 1 });
     const repeat = await rpc('club_mystery_cancel', admin, {
       p_result_id: resultId, p_reason: 'Ошибка кассы', p_request_id: randomUUID(),
     });
     expect(repeat.status).toBeGreaterThanOrEqual(400);
+    expect(localSql(`select status from public.mystery_envelopes where id='${envelopeId}';`)).toBe('available');
   });
 
   it('does not add a fixed knockout bonus when a Mystery tournament closes', async () => {
@@ -187,30 +218,28 @@ describe('mystery envelopes', () => {
       ],
     });
     expect(closed.status).toBe(200);
-    expect(localSql(`select knockouts from public.participants where id='${tournament}:p1';`)).toBe('0');
+    expect(localSql(`select knockouts from public.participants where id='${tournament}:p1';`)).toBe('4');
     const mysteryPoints = Number(localSql(`select coalesce(sum(denomination),0) from public.mystery_results where participant_id='${tournament}:p1' and status='active';`));
     const rating = Number(localSql(`select rating from public.participants where id='${tournament}:p1';`));
     const guarantee = Number(localSql(`select guarantee from public.tournaments where id='${tournament}';`));
     const placeOnly = Number(localSql(`select club_private.tournament_place_points(1,2,${guarantee});`));
     expect(rating).toBe(placeOnly + mysteryPoints);
-    expect(localSql(`select kind from public.mystery_attempts where tournament_id='${tournament}' and participant_id='${tournament}:p1' and kind='winner';`)).toBe('winner');
+    expect(localSql(`select count(*) from public.mystery_attempts where tournament_id='${tournament}' and kind='winner';`)).toBe('0');
   });
 
   it('keeps a drawn envelope final and deletes Mystery data on format change', async () => {
     const open = id('open');
     localSql(`insert into public.tournaments(id,title,start_date,total_seats,guarantee,event_format,is_bounty)
       values ('${open}','MYSTERY OPEN',current_date,9,1000,'mystery',false);
-      insert into public.participants(id,tournament_id,user_id,nickname,arrived) values
-        ('${open}:p1','${open}','${id('p1')}','Player one',true),
-        ('${open}:p2','${open}','${id('p2')}','Player two',true);
+      insert into public.participants(id,tournament_id,user_id,nickname,arrived,knockouts) values
+        ('${open}:p1','${open}','${id('p1')}','Player one',true,1),
+        ('${open}:p2','${open}','${id('p2')}','Player two',true,1);
       insert into public.transactions(id,tournament_id,user_id,type,amount,status) values
         ('${id('open-buy1')}','${open}','${id('p1')}','buy-in',1000,'paid'),
         ('${id('open-buy2')}','${open}','${id('p2')}','buy-in',1000,'paid');`);
     expect((await rpc('club_mystery_close_registration', admin, { p_tournament_id: open, p_confirm: true })).status).toBe(200);
     expect((await rpc('club_mystery_set_redraw', admin, { p_tournament_id: open, p_denomination: 100, p_allowed: true })).status).toBeGreaterThanOrEqual(400);
     expect((await rpc('club_mystery_set_drawing', admin, { p_tournament_id: open, p_enabled: true })).status).toBe(200);
-    expect((await rpc('club_mystery_mark_bust', admin, { p_tournament_id: open, p_entry_id: id('open-buy1'), p_busted: true })).status).toBe(200);
-    expect((await rpc('club_mystery_mark_bust', admin, { p_tournament_id: open, p_entry_id: id('open-buy2'), p_busted: true })).status).toBe(200);
 
     const [left, right] = await Promise.all([
       rpc('club_mystery_draw', player, { p_tournament_id: open, p_request_id: randomUUID() }),
@@ -239,16 +268,15 @@ describe('mystery envelopes', () => {
     expect(localSql(`select count(*) from public.mystery_results where tournament_id='${open}';`)).toBe('0');
     expect(localSql(`select count(*) from public.mystery_envelopes where tournament_id='${open}';`)).toBe('0');
     expect(localSql(`select count(*) from public.transactions where tournament_id='${open}';`)).toBe('2');
-    expect(Number(localSql(`select count(*) from public.mystery_consumed where tournament_id='${open}';`))).toBeGreaterThan(0);
 
     expect((await rpc('club_update_tournament', admin, {
       p_request_id: randomUUID(),
       p_tournament_id: open,
       p_changes: { event_format: 'mystery', is_bounty: false },
     })).status).toBe(200);
+    localSql(`update public.participants set knockouts=0 where tournament_id='${open}';`);
     expect((await rpc('club_mystery_close_registration', admin, { p_tournament_id: open, p_confirm: true })).status).toBe(200);
     expect((await rpc('club_mystery_set_drawing', admin, { p_tournament_id: open, p_enabled: true })).status).toBe(200);
-    expect((await rpc('club_mystery_mark_bust', admin, { p_tournament_id: open, p_entry_id: id('open-buy1'), p_busted: true })).status).toBe(200);
     const reused = await rpc('club_mystery_draw', player, { p_tournament_id: open, p_request_id: randomUUID() });
     expect(reused.status).toBeGreaterThanOrEqual(400);
   });

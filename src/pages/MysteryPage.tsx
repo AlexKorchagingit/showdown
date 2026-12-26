@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { ScreenLoading } from '../components/ScreenLoading';
 import { EnvelopeDraw } from '../components/mystery/EnvelopeDraw';
 import { DenominationMark } from '../components/mystery/DenominationMark';
+import { DenominationTable } from '../components/mystery/DenominationTable';
 import { useTournaments } from '../context/TournamentContext';
 import { eventFormatOf } from '../lib/eventFormat';
 import {
@@ -13,7 +14,6 @@ import {
   drawMysteryEnvelopeFor,
   loadMysteryAdminState,
   loadMysteryPlayerState,
-  markMysteryBust,
   rebuildMysterySet,
   setMysteryDrawing,
   type MysteryAdminState,
@@ -38,6 +38,9 @@ export function MysteryPage({ admin }: { admin: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [askClose, setAskClose] = useState(false);
+  const [cancelId, setCancelId] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelBusy, setCancelBusy] = useState(false);
 
   const reload = useCallback(async () => {
     if (!id) return;
@@ -135,16 +138,9 @@ export function MysteryPage({ admin }: { admin: boolean }) {
               ) : null}
             </div>
 
-            <div className="rounded-2xl p-4 space-y-2" style={CARD}>
-              {adminState.denominations.length === 0 ? (
-                <p className="text-[13px]" style={{ color: '#A39B98' }}>Набор появится после закрытия регистрации.</p>
-              ) : adminState.denominations.map((row) => (
-                <div key={row.denomination} className="flex items-center justify-between" style={{ opacity: row.remaining === 0 ? 0.45 : 1 }}>
-                  <DenominationMark value={row.denomination} compact />
-                  <span className="text-[12px]" style={{ color: '#A39B98' }}>всего {row.total} · осталось {row.remaining}</span>
-                </div>
-              ))}
-            </div>
+            <DenominationTable
+              rows={adminState.denominations.map((row) => ({ denomination: row.denomination, total: row.total }))}
+            />
 
             {!adminState.registration_closed ? (
               <button
@@ -189,52 +185,26 @@ export function MysteryPage({ admin }: { admin: boolean }) {
         {admin && tab === 'players' && adminState ? (
           <div className="space-y-3">
             {adminState.participants.map((player) => (
-              <div key={player.id} className="rounded-2xl p-4 space-y-2" style={CARD}>
-                <div className="flex justify-between gap-3">
-                  <p className="font-700">{player.nickname}</p>
-                  <DenominationMark value={player.points} compact />
-                </div>
+              <div key={player.id} className="rounded-2xl px-4 py-3 space-y-2" style={CARD}>
+                <p className="font-700">{player.nickname}</p>
                 <p className="text-[12px]" style={{ color: '#A39B98' }}>
-                  Входов {player.entry_count} · попыток использовано {player.used_attempts} · осталось {player.remaining_attempts}
+                  Вытянуто {player.used_attempts} из {player.knockout_count}
                 </p>
-                <p className="text-[12px]" style={{ color: '#F2D8A7' }}>
-                  {player.results.length ? player.results.map((value) => `+${value}`).join(' · ') : 'Пока нет результатов'}
-                </p>
-                {player.entries.map((entry) => (
-                  <div key={entry.id} className="flex items-center justify-between text-[12px]">
-                    <span>{entry.kind === 'rebuy' ? 'Ребай' : 'Вход'}{entry.busted ? ' · стек вылетел' : ''}</span>
-                    {adminState.set_formed ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          void markMysteryBust(id, entry.id, !entry.busted).then(setAdminState).catch((err) => {
-                            setError(err instanceof Error ? err.message : 'Ошибка');
-                          });
-                        }}
-                        style={{ color: '#D99962' }}
-                      >
-                        {entry.busted ? 'Вернуть стек' : 'Стек вылетел'}
-                      </button>
-                    ) : null}
-                  </div>
-                ))}
                 {player.active_results.map((result) => (
-                  <button
-                    key={result.id}
-                    type="button"
-                    className="text-[12px]"
-                    style={{ color: '#f87171' }}
-                    onClick={() => {
-                      if (!window.confirm('Отменить этот результат? Конверт и попытка вернутся.')) return;
-                      const reason = window.prompt('Причина отмены');
-                      if (!reason?.trim()) return;
-                      void cancelMysteryResult(result.id, reason.trim(), requestId()).then(setAdminState).catch((err) => {
-                        setError(err instanceof Error ? err.message : 'Ошибка');
-                      });
-                    }}
-                  >
-                    Отменить +{result.denomination}
-                  </button>
+                  <div key={result.id} className="flex items-center justify-between gap-3">
+                    <DenominationMark value={result.denomination} compact />
+                    <button
+                      type="button"
+                      className="text-[12px] font-700"
+                      style={{ color: '#f87171' }}
+                      onClick={() => {
+                        setCancelId(result.id);
+                        setCancelReason('');
+                      }}
+                    >
+                      Отменить
+                    </button>
+                  </div>
                 ))}
               </div>
             ))}
@@ -254,28 +224,28 @@ export function MysteryPage({ admin }: { admin: boolean }) {
               ))}
             </select>
             {selected ? (
-              <>
-                <p className="text-[12px]" style={{ color: '#A39B98' }}>
-                  {selected.nickname}: входов {selected.entry_count}, попыток осталось {selected.remaining_attempts}
-                </p>
-                <EnvelopeDraw
-                  disabled={!adminState.drawing_enabled || selected.remaining_attempts <= 0}
-                  blockedReason={
-                    !adminState.drawing_enabled
-                      ? adminState.state
-                      : selected.remaining_attempts <= 0
-                        ? 'Нет свободной попытки'
-                        : null
-                  }
-                  availableDraws={selected.remaining_attempts}
-                  denominations={adminState.denominations.map((row) => row.denomination)}
-                  onDraw={async () => {
-                    const drawn = await drawMysteryEnvelopeFor(id, selected.id, requestId());
-                    await reload();
-                    return drawn;
-                  }}
-                />
-              </>
+              <EnvelopeDraw
+                disabled={!adminState.drawing_enabled || selected.remaining_attempts <= 0}
+                blockedReason={
+                  !adminState.drawing_enabled
+                    ? adminState.state
+                    : selected.remaining_attempts <= 0
+                      ? 'Нет свободной попытки'
+                      : null
+                }
+                drawnCount={selected.used_attempts}
+                knockoutCount={selected.knockout_count}
+                availableDraws={selected.remaining_attempts}
+                denominationTotals={adminState.denominations.map((row) => ({
+                  denomination: row.denomination,
+                  total: row.total,
+                }))}
+                onDraw={async () => {
+                  const drawn = await drawMysteryEnvelopeFor(id, selected.id, requestId());
+                  await reload();
+                  return drawn;
+                }}
+              />
             ) : null}
           </div>
         ) : null}
@@ -284,8 +254,10 @@ export function MysteryPage({ admin }: { admin: boolean }) {
           <EnvelopeDraw
             disabled={Boolean(playerState.blocked_reason)}
             blockedReason={playerState.blocked_reason}
+            drawnCount={playerState.drawn_count}
+            knockoutCount={playerState.knockout_count}
             availableDraws={playerState.available_draws}
-            denominations={playerState.denominations}
+            denominationTotals={playerState.denomination_totals ?? []}
             onDraw={async () => {
               const drawn = await drawMysteryEnvelope(id, requestId());
               await reload();
@@ -296,7 +268,9 @@ export function MysteryPage({ admin }: { admin: boolean }) {
 
         {!admin && tab === 'points' && playerState ? (
           <div className="rounded-2xl p-4 space-y-3" style={CARD}>
-            <p className="text-[13px]" style={{ color: '#A39B98' }}>Сумма активных конвертов</p>
+            <p className="text-[13px]" style={{ color: '#A39B98' }}>
+              Вытянуто {playerState.drawn_count} из {playerState.knockout_count}
+            </p>
             <DenominationMark value={playerState.points} />
             {playerState.results.length === 0 ? (
               <p className="text-[13px]" style={{ color: '#A39B98' }}>Активных результатов пока нет.</p>
@@ -342,6 +316,58 @@ export function MysteryPage({ admin }: { admin: boolean }) {
                 }}
               >
                 Да
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {cancelId ? (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/60 px-4">
+          <div className="w-full max-w-md rounded-2xl p-5 space-y-3" style={{ background: '#1A1411' }}>
+            <p className="text-[15px] font-700">Отменить этот результат?</p>
+            <p className="text-[12px]" style={{ color: '#A39B98' }}>
+              Конверт и попытка вернутся. Укажите причину.
+            </p>
+            <input
+              value={cancelReason}
+              onChange={(event) => setCancelReason(event.target.value)}
+              placeholder="Причина отмены"
+              className="w-full rounded-xl px-3 py-3 bg-[#110b09] text-white"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="flex-1 py-3 rounded-xl font-700"
+                style={{ background: '#2A211D' }}
+                onClick={() => {
+                  setCancelId(null);
+                  setCancelReason('');
+                }}
+              >
+                Назад
+              </button>
+              <button
+                type="button"
+                disabled={cancelBusy || !cancelReason.trim()}
+                className="flex-1 py-3 rounded-xl font-700 text-[#0A0908]"
+                style={{ background: 'linear-gradient(to right, #8C4C27, #D99962)', opacity: cancelReason.trim() ? 1 : 0.5 }}
+                onClick={() => {
+                  if (!cancelId || !cancelReason.trim() || cancelBusy) return;
+                  setCancelBusy(true);
+                  void cancelMysteryResult(cancelId, cancelReason.trim(), requestId())
+                    .then((state) => {
+                      setAdminState(state);
+                      setCancelId(null);
+                      setCancelReason('');
+                    })
+                    .catch((err) => {
+                      setError(err instanceof Error ? err.message : 'Ошибка');
+                    })
+                    .finally(() => setCancelBusy(false));
+                }}
+              >
+                Отменить
               </button>
             </div>
           </div>
