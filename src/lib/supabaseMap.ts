@@ -317,7 +317,8 @@ export function tournamentFromRow(row: TournamentRow, participants: Participant[
       row.event_format === 'freeroll' ||
       row.event_format === 'team' ||
       row.event_format === 'boss' ||
-      row.event_format === 'final'
+      row.event_format === 'final' ||
+      row.event_format === 'mystery'
         ? row.event_format
         : undefined,
     hidden: asBoolean(row.hidden) || undefined,

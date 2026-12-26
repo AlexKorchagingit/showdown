@@ -40,6 +40,8 @@ const AchievementsScreen = lazy(() => loadWithChunkRecovery(() => import('./page
 const AdminUsersScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminUsersScreen').then((module) => ({ default: module.AdminUsersScreen }))));
 const AdminTournamentsScreen = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminTournamentsScreen').then((module) => ({ default: module.AdminTournamentsScreen }))));
 const AdminTournamentEditor = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminTournamentEditor').then((module) => ({ default: module.AdminTournamentEditor }))));
+const AdminMysteryPage = lazy(() => loadWithChunkRecovery(() => import('./pages/MysteryPage').then((module) => ({ default: module.AdminMysteryPage }))));
+const PlayerMysteryPage = lazy(() => loadWithChunkRecovery(() => import('./pages/MysteryPage').then((module) => ({ default: module.PlayerMysteryPage }))));
 const AdminBlindsSettings = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminBlindsSettings').then((module) => ({ default: module.AdminBlindsSettings }))));
 const AdminBlindsTimer = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminBlindsTimer').then((module) => ({ default: module.AdminBlindsTimer }))));
 const AdminAchievementsUsers = lazy(() => loadWithChunkRecovery(() => import('./pages/admin/AdminAchievementsUsers').then((module) => ({ default: module.AdminAchievementsUsers }))));
@@ -127,6 +129,7 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
             <Route path="/"                  element={<HomePage />} />
             <Route path="/tournaments"       element={<TournamentsPage />} />
             <Route path="/tournaments/:id"   element={<TournamentDetailRoute />} />
+            <Route path="/tournaments/:id/mystery" element={<PlayerMysteryPage />} />
             <Route path="/rating"            element={<RatingPage />} />
             <Route path="/profile"           element={<ProfilePage />} />
             <Route path="/profile/:playerId" element={<ProfilePage />} />
@@ -139,6 +142,7 @@ function AppLayout({ startupDeadlineAt }: { startupDeadlineAt: number }) {
             <Route element={<AdminRoute />}>
               <Route path="/admin/tournaments"     element={<AdminTournamentsScreen />} />
               <Route path="/admin/tournaments/:id" element={<AdminTournamentEditor />} />
+              <Route path="/admin/tournaments/:id/mystery" element={<AdminMysteryPage />} />
               <Route path="/admin/blinds"          element={<Navigate to="/admin/blinds/settings" replace />} />
               <Route path="/admin/blinds/settings" element={<AdminBlindsSettings />} />
               <Route path="/admin/blinds/timer"    element={<AdminBlindsTimer />} />

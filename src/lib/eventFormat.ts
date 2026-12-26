@@ -1,4 +1,4 @@
-export const EVENT_FORMATS = ['regular', 'knockout', 'freeroll', 'team', 'boss', 'final'] as const;
+export const EVENT_FORMATS = ['regular', 'knockout', 'freeroll', 'team', 'boss', 'final', 'mystery'] as const;
 
 export type EventFormat = (typeof EVENT_FORMATS)[number];
 
@@ -9,6 +9,7 @@ export const EVENT_FORMAT_LABEL: Record<EventFormat, string> = {
   team: 'Team Battle',
   boss: 'BOSS',
   final: 'Финал',
+  mystery: 'Mystery',
 };
 
 export function isEventFormat(value: unknown): value is EventFormat {
@@ -18,7 +19,8 @@ export function isEventFormat(value: unknown): value is EventFormat {
     value === 'freeroll' ||
     value === 'team' ||
     value === 'boss' ||
-    value === 'final'
+    value === 'final' ||
+    value === 'mystery'
   );
 }
 
@@ -95,4 +97,8 @@ export function isFreerollEvent(tournament: FormatSource | null | undefined): bo
 
 export function isKnockoutFormat(tournament: FormatSource | null | undefined): boolean {
   return eventFormatOf(tournament) === 'knockout';
+}
+
+export function isMysteryFormat(tournament: FormatSource | null | undefined): boolean {
+  return eventFormatOf(tournament) === 'mystery';
 }

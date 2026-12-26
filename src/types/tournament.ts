@@ -125,7 +125,7 @@ export interface Tournament {
   /** Knockout / bounty format: extra rating for knockouts on close. */
   isBounty?: boolean;
   /** Admin choice: regular, knockout, freeroll, team, boss or final. Older nights leave this empty. */
-  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team' | 'boss' | 'final';
+  eventFormat?: 'regular' | 'knockout' | 'freeroll' | 'team' | 'boss' | 'final' | 'mystery';
   /** Hidden by an admin: players do not see it in the Tournaments tab. */
   hidden?: boolean;
   /** True after finishing places / rating awards have been submitted. */

@@ -1161,6 +1161,12 @@ function Editor({ tournament }: { tournament: Tournament }) {
               value={eventFormatOf(tournament)}
               disabled={isFinished}
               onChange={(format) => {
+                if (eventFormatOf(tournament) === 'mystery' && format !== 'mystery') {
+                  const confirmed = window.confirm(
+                    'Вы действительно хотите изменить формат турнира? Все данные Mystery будут удалены.\n\nБудут удалены: набор конвертов и настройки, результаты вытягивания, история результатов Mystery, дополнительные очки Mystery, закрытие регистрации и настройки вытягивания.\n\nВосстановить эти данные будет нельзя. Касса, входы и ребаи сохранятся.',
+                  );
+                  if (!confirmed) return;
+                }
                 if (format === 'final') {
                   void patch({
                     features: withFinalFormatFeature(tournament.features),
@@ -1210,6 +1216,20 @@ function Editor({ tournament }: { tournament: Tournament }) {
               <Wallet size={16} strokeWidth={2.4} />
               Касса турнира
             </button>
+            {eventFormatOf(tournament) === 'mystery' ? (
+              <button
+                type="button"
+                onClick={() => navigate(`/admin/tournaments/${tournament.id}/mystery`)}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-[14px] font-700 active:scale-[0.98] transition-transform"
+                style={{
+                  background: 'rgba(217,153,98,0.12)',
+                  border: '1px solid rgba(217,153,98,0.4)',
+                  color: '#F2D8A7',
+                }}
+              >
+                Конверты
+              </button>
+            ) : null}
           </div>
 
           {/* Info */}
