@@ -687,7 +687,7 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                                 </span>
                               )}
                             </p>
-                            {isClosedRow && live.isBounty && (
+                            {isClosedRow && (live.isBounty || isMysteryFormat(live)) && (
                               <p
                                 className="flex items-center justify-end gap-1 mt-0.5 text-[10px] font-700"
                                 style={{ color: '#F2D8A7' }}

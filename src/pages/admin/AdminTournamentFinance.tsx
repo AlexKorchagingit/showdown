@@ -37,6 +37,7 @@ import { TimerRunningBadge } from '../../components/TimerRunningBadge';
 import type { PersonnelEntry } from '../../lib/personnel';
 import { playerEmail } from '../../lib/systemPlayers';
 import { isBountyEvent } from '../../lib/calculateRubies';
+import { isMysteryFormat } from '../../lib/eventFormat';
 import { isUnboundGuestSeat } from '../../lib/guestPlayer';
 import { hasGlobalUnpaidDebt, tournamentOffersAddon } from '../../lib/playerAnalytics';
 import { isComplimentaryCharge } from '../../lib/entryFee';
@@ -311,6 +312,8 @@ export function AdminTournamentFinance() {
   if (financeError) return <FetchErrorCard message={financeError} onRetry={() => void refreshFinance()} />;
 
   const bountyEvent = isBountyEvent(tournament);
+  const mysteryEvent = isMysteryFormat(tournament);
+  const knockoutAccounting = bountyEvent || mysteryEvent;
   const teamEvent = isTeamBattleEvent(tournament);
   const teamsLeft = teamEvent ? remainingTeamCount(tournament.participants, tournament.id) : 0;
   const teamFinal = teamEvent && teamsLeft > 0 && teamsLeft <= TEAM_FINAL_TEAMS;
@@ -433,7 +436,7 @@ export function AdminTournamentFinance() {
     }
 
     let closingParticipants = field;
-    if (bountyEvent) {
+    if (knockoutAccounting) {
       const leftover = closingParticipants.filter((p) => typeof p.place !== 'number');
       if (leftover.length === 1) {
         const raw = window.prompt(
@@ -469,7 +472,7 @@ export function AdminTournamentFinance() {
 
   const setPlayerKnockouts = (playerId: string) => {
     const player = field.find((p) => p.id === playerId);
-    if (!player || !bountyEvent || tournament.isClosed) return;
+    if (!player || !knockoutAccounting || tournament.isClosed) return;
     const raw = window.prompt('Сколько нокаутов сделал игрок?', String(player.knockouts ?? 0));
     if (raw === null) return;
     const knockouts = parseKnockoutCount(raw);
@@ -487,7 +490,7 @@ export function AdminTournamentFinance() {
     if (!player) return;
 
     let knockouts = player.knockouts;
-    if (bountyEvent) {
+    if (knockoutAccounting) {
       const raw = window.prompt('Сколько нокаутов сделал игрок?', String(knockouts ?? 0));
       if (raw === null) return;
       knockouts = parseKnockoutCount(raw);
@@ -501,7 +504,7 @@ export function AdminTournamentFinance() {
         const next = syncRating
           ? applyPlaceToParticipant(p, place, tournament.guarantee, totalPlayers)
           : { ...p, place };
-        return bountyEvent ? { ...next, knockouts } : next;
+        return knockoutAccounting ? { ...next, knockouts } : next;
       }),
     });
   };
@@ -873,7 +876,7 @@ export function AdminTournamentFinance() {
                           {player.place}-е место
                         </p>
                       )}
-                      {bountyEvent && (
+                      {knockoutAccounting && (
                         <p
                           className="flex items-center gap-1 text-[11px] font-700 mt-0.5"
                           style={{ color: '#F2D8A7' }}
@@ -990,14 +993,14 @@ export function AdminTournamentFinance() {
                     ))}
                   </div>
 
-                  {bountyEvent && !tournament.isClosed ? (
+                  {knockoutAccounting && !tournament.isClosed ? (
                     <FlatHit
                       onClick={() => setPlayerKnockouts(player.id)}
                       className="w-full py-2.5 rounded-xl text-[12px] font-800 flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform"
                       style={GOLD_HIT_STYLE}
                     >
                       <Crosshair size={14} strokeWidth={2.4} />
-                      Баунти
+                      {mysteryEvent ? 'Нокауты' : 'Баунти'}
                     </FlatHit>
                   ) : null}
                   {!eliminated && (
