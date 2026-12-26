@@ -24,6 +24,11 @@ describe('event format', () => {
     expect(eventFormatOf({ title: 'DEEPSTACK', eventFormat: 'final' })).toBe('final');
   });
 
+  it('keeps an explicit Mystery choice and does not treat it as knockout bounty', () => {
+    expect(eventFormatOf({ title: 'BOUNTY HUNTER', eventFormat: 'mystery' })).toBe('mystery');
+    expect(eventFormatOf({ title: 'MYSTERY', isBounty: true })).toBe('knockout');
+  });
+
   it('treats the saved final mark as the final format without a database enum', () => {
     expect(eventFormatOf({
       title: 'FINAL OF NOVEMBER',

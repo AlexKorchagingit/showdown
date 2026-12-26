@@ -38,6 +38,8 @@ import { TOURNAMENT_ART_FADE } from '../lib/tournamentArt';
 import { TournamentArtImage } from '../components/TournamentArtImage';
 import { formatTxDateTime } from '../lib/transactionDisplay';
 import { isFinalDrawEvent, withShuffledFinalDraw } from '../lib/finalDraw';
+import { isMysteryFormat } from '../lib/eventFormat';
+import { loadMysteryTotals } from '../lib/mysteryApi';
 import { reshuffleFinalDraw } from '../lib/finalDrawApi';
 import { FinalDrawBoard, FinalDrawNickLine } from '../components/FinalDrawSeats';
 import { useBlinds } from '../context/BlindsContext';
@@ -206,6 +208,7 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
   const [loadedStructure, setLoadedStructure] = useState<BlindStructure | null>(null);
   const [structurePending, setStructurePending] = useState(false);
   const [rosterPending, setRosterPending] = useState(true);
+  const [mysteryTotals, setMysteryTotals] = useState<Record<string, number>>({});
 
   useEffect(() => {
     let stopped = false;
@@ -229,6 +232,19 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
   }, [tournament.id, refreshParticipants]);
 
   const live       = tournaments.find((t) => t.id === tournament.id) ?? tournament;
+  useEffect(() => {
+    if (!isMysteryFormat(live)) {
+      setMysteryTotals({});
+      return;
+    }
+    let stopped = false;
+    void loadMysteryTotals(live.id).then((totals) => {
+      if (!stopped) setMysteryTotals(totals);
+    });
+    return () => {
+      stopped = true;
+    };
+  }, [live]);
   const registered = isRegistered(live.id);
   const overlayFigures = useMemo(
     () => lobbyOverlayFigures(live, tournaments),
@@ -413,6 +429,20 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                   Структура турнира
                 </button>
               </div>
+              {isMysteryFormat(live) ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(`/tournaments/${live.id}/mystery`)}
+                  className="w-full rounded-xl px-3 py-3 text-[13px] font-800"
+                  style={{
+                    background: 'rgba(217,153,98,0.12)',
+                    border: '1px solid rgba(217,153,98,0.4)',
+                    color: '#F2D8A7',
+                  }}
+                >
+                  Конверты
+                </button>
+              ) : null}
 
               {/* Progress — tick-free */}
               <div className="rounded-2xl p-4"
@@ -562,6 +592,7 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                       : 0;
                     const knockouts = p.knockouts ?? 0;
                     const koBonus = knockoutBountyPoints(knockouts, live.isBounty === true);
+                    const mysteryBonus = isMysteryFormat(live) ? mysteryTotals[p.id] ?? 0 : 0;
 
                     return (
                       <div key={p.id}>
@@ -648,6 +679,11 @@ export function TournamentDetailPage({ tournament, onBack }: Props) {
                               {isClosedRow && live.isBounty && koBonus > 0 && (
                                 <span className="ml-1 font-800" style={{ color: '#86efac' }}>
                                   + {koBonus.toLocaleString('ru-RU')}
+                                </span>
+                              )}
+                              {isClosedRow && mysteryBonus > 0 && (
+                                <span className="ml-1 font-800" style={{ color: '#86efac' }}>
+                                  + {mysteryBonus.toLocaleString('ru-RU')}
                                 </span>
                               )}
                             </p>
